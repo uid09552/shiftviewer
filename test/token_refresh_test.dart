@@ -198,7 +198,12 @@ void main() {
       });
       final appAuth = _FakeAppAuth();
       final auth = AuthController(
-        SettingsController(),
+        SettingsController(
+          initial: AppSettings.initial().copyWith(
+            baseUrl: 'https://idp.test/api/v1',
+            oidcIssuer: 'https://idp.test/auth/realms/shift',
+          ),
+        ),
         tokenStore: store,
         appAuth: appAuth,
         httpClient: MockClient((request) async {

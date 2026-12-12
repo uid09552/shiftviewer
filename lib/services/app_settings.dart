@@ -246,7 +246,9 @@ class AppSettings {
 /// the platform keystore ([SecretStore]) and left out of the JSON file;
 /// values an older version wrote into the file are moved on first load.
 class SettingsController extends ChangeNotifier {
-  SettingsController({SecretStore? secrets}) : _secrets = secrets;
+  SettingsController({SecretStore? secrets, AppSettings? initial})
+      : _secrets = secrets,
+        _settings = initial ?? AppSettings.initial();
 
   static const _kPassword = 'settings_password';
   static const _kBearer = 'settings_bearer_token';
@@ -254,7 +256,7 @@ class SettingsController extends ChangeNotifier {
   SecretStore? _secrets;
   SecretStore get _secretStore => _secrets ??= PlatformSecretStore();
 
-  AppSettings _settings = AppSettings.initial();
+  AppSettings _settings;
   bool _loaded = false;
 
   AppSettings get settings => _settings;
