@@ -218,6 +218,12 @@ abstract class AppLocalizations {
   /// **'Employee'**
   String get employee;
 
+  /// No description provided for @searchDayRoster.
+  ///
+  /// In en, this message translates to:
+  /// **'Search person, workstation or shift'**
+  String get searchDayRoster;
+
   /// No description provided for @allEmployees.
   ///
   /// In en, this message translates to:

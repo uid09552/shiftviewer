@@ -37,6 +37,7 @@
   "save": "Save",
 
   "employee": "Employee",
+  "searchDayRoster": "Search person, workstation or shift",
   "allEmployees": "All employees",
 
   "weekTitle": "{month} {year} · W{week}",
