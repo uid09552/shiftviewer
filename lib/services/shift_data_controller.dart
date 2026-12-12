@@ -24,6 +24,18 @@ enum FailureReason {
   /// on any date.
   wishesClosed,
 
+  /// No connection to the server.
+  offline,
+
+  /// The server did not answer in time.
+  timeout,
+
+  /// The session was refused (401): sign in again.
+  unauthorized,
+
+  /// The role may not do this (403).
+  forbidden,
+
   /// Anything else — [DataFailure.detail] carries the server's own words.
   request,
 }
@@ -41,8 +53,17 @@ class DataFailure {
 
   factory DataFailure.from(Object error) {
     if (error is ApiException) {
+      final reason = error.isTimeout
+          ? FailureReason.timeout
+          : error.isNetwork
+              ? FailureReason.offline
+              : error.statusCode == 401
+                  ? FailureReason.unauthorized
+                  : error.statusCode == 403
+                      ? FailureReason.forbidden
+                      : FailureReason.request;
       return DataFailure(
-        FailureReason.request,
+        reason,
         detail: error.message,
         statusCode: error.statusCode,
       );

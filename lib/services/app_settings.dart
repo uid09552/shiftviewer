@@ -16,13 +16,35 @@ class AppSettings {
   static const nativeRedirectScheme = 'org.khmhmh.shiftviewer';
   static const nativeRedirectUri = '$nativeRedirectScheme:/oauth2redirect';
 
-  /// Web redirect (registered in Keycloak; app served on port 8900).
+  /// Web redirect used when the app is not served from a browser origin
+  /// (tests); the web build derives it from the origin it is served from, see
+  /// [defaultWebRedirectUri].
   static const webRedirectUri = 'http://localhost:8900/auth/callback';
 
-  /// Default backend/IdP host (gateway fronting Keycloak + the API).
-  static const defaultApiBase = 'https://portainer.mhmhkh.org/api/v1';
-  static const defaultIssuer =
-      'https://portainer.mhmhkh.org/auth/realms/shift';
+  /// Backend/IdP defaults for white-label builds, set at build time with
+  /// `--dart-define=SHIFT_API_BASE=https://host/api/v1` (and optionally
+  /// `SHIFT_OIDC_ISSUER`). Empty by default: a fresh install talks to no
+  /// server until the user enters one.
+  static const defaultApiBase = String.fromEnvironment('SHIFT_API_BASE');
+  static const defaultIssuer = String.fromEnvironment('SHIFT_OIDC_ISSUER');
+
+  /// Web redirect relative to the origin the app is served from.
+  static String get defaultWebRedirectUri =>
+      kIsWeb ? '${Uri.base.origin}/auth/callback' : webRedirectUri;
+
+  /// Guesses the OIDC issuer from an API base such as
+  /// `https://host/api/v1` -> `https://host/auth/realms/shift` (the gateway
+  /// layout). Empty when [baseUrl] is not a URL.
+  static String issuerFromBase(String baseUrl) {
+    final uri = Uri.tryParse(baseUrl.trim());
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) return '';
+    return Uri(
+      scheme: uri.scheme,
+      host: uri.host,
+      port: uri.hasPort ? uri.port : null,
+      path: '/auth/realms/shift',
+    ).toString();
+  }
 
   /// Default OAuth scopes: the standard OIDC set, the backend's `shift-org`
   /// scope, and `offline_access` so Keycloak issues an offline refresh token —
@@ -79,7 +101,7 @@ class AppSettings {
     this.employeeId = '',
     this.oidcIssuer = defaultIssuer,
     this.oidcClientId = 'shift-app',
-    this.oidcRedirectUri = webRedirectUri,
+    this.oidcRedirectUri = nativeRedirectUri,
     this.oidcScopes = defaultScopes,
     this.languageCode = '',
     this.swipeNavigation = true,
@@ -93,7 +115,7 @@ class AppSettings {
       baseUrl: defaultApiBase,
       oidcIssuer: defaultIssuer,
       oidcClientId: 'shift-app',
-      oidcRedirectUri: kIsWeb ? webRedirectUri : nativeRedirectUri,
+      oidcRedirectUri: kIsWeb ? defaultWebRedirectUri : nativeRedirectUri,
       oidcScopes: defaultScopes,
     );
   }
@@ -102,7 +124,7 @@ class AppSettings {
 
   /// Whether enough is set to attempt an OIDC login.
   bool get isOidcConfigured =>
-      oidcIssuer.trim().isNotEmpty &&
+      _issuerBase().isNotEmpty &&
       oidcClientId.trim().isNotEmpty &&
       oidcRedirectUri.trim().isNotEmpty;
 
@@ -140,7 +162,12 @@ class AppSettings {
     return '${redirect.scheme}:/logout';
   }
 
-  String _issuerBase() => oidcIssuer.trim().replaceAll(RegExp(r'/+$'), '');
+  /// The configured issuer, else one derived from [baseUrl].
+  String get effectiveIssuer => oidcIssuer.trim().isNotEmpty
+      ? oidcIssuer.trim()
+      : issuerFromBase(baseUrl);
+
+  String _issuerBase() => effectiveIssuer.replaceAll(RegExp(r'/+$'), '');
 
   AppSettings copyWith({
     String? baseUrl,

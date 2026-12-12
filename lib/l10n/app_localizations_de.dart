@@ -783,6 +783,22 @@ class AppLocalizationsDe extends AppLocalizations {
   String get retry => 'Erneut versuchen';
 
   @override
+  String get errorOffline =>
+      'Keine Verbindung zum Server. Prüfe dein Netzwerk und versuche es erneut.';
+
+  @override
+  String get errorTimeout =>
+      'Der Server hat nicht rechtzeitig geantwortet. Versuche es erneut.';
+
+  @override
+  String get errorUnauthorized =>
+      'Deine Sitzung ist abgelaufen. Melde dich erneut an.';
+
+  @override
+  String get errorForbidden =>
+      'Deine Rolle darf das nicht.';
+
+  @override
   String get adminForbidden => 'Ihre Rolle darf das nicht.';
 
   @override

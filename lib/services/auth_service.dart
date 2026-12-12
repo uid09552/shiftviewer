@@ -271,7 +271,7 @@ class AuthController extends ChangeNotifier {
           EndSessionRequest(
             idTokenHint: idToken,
             postLogoutRedirectUrl: postLogout.isEmpty ? null : postLogout,
-            issuer: _settings.oidcIssuer,
+            issuer: _settings.effectiveIssuer,
             allowInsecureConnections: false,
           ),
         );
@@ -321,7 +321,7 @@ class AuthController extends ChangeNotifier {
         AuthorizationTokenRequest(
           _settings.oidcClientId,
           _settings.oidcRedirectUri,
-          issuer: _settings.oidcIssuer,
+          issuer: _settings.effectiveIssuer,
           scopes: _settings.scopeList,
           allowInsecureConnections: false,
         ),
@@ -353,7 +353,7 @@ class AuthController extends ChangeNotifier {
   /// must never cross a plain-HTTP link. Debug builds may use a local one.
   String? _insecureIssuerProblem() {
     if (!kReleaseMode) return null;
-    final issuer = Uri.tryParse(_settings.oidcIssuer.trim());
+    final issuer = Uri.tryParse(_settings.effectiveIssuer);
     if (issuer != null && issuer.scheme == 'https') return null;
     return 'The identity provider must use HTTPS. Check the issuer in settings.';
   }
@@ -366,7 +366,7 @@ class AuthController extends ChangeNotifier {
         TokenRequest(
           _settings.oidcClientId,
           _settings.oidcRedirectUri,
-          issuer: _settings.oidcIssuer,
+          issuer: _settings.effectiveIssuer,
           refreshToken: _refreshToken,
           grantType: 'refresh_token',
           scopes: _settings.scopeList,

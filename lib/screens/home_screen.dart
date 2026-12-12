@@ -220,6 +220,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _maybeRefresh();
   }
 
+  /// Jumps to any date from the title: the day view shows it, the week and
+  /// month views move to its week or month.
+  Future<void> _pickDate() async {
+    final initial = _view == HomeView.day ? _selectedDay : _anchor;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _anchor = picked;
+      _selectedDay = dateKey(picked);
+    });
+    _maybeRefresh();
+  }
+
   void _switchView(HomeView view) {
     if (_view == view) return;
     setState(() {
@@ -634,12 +652,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  _title(l10n, context.dateLocale),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium,
+                InkWell(
+                  onTap: _pickDate,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    child: Tooltip(
+                      message:
+                          MaterialLocalizations.of(context).datePickerHelpText,
+                      child: Text(
+                        _title(l10n, context.dateLocale),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                  ),
                 ),
                 if (updated != null)
                   Text(
@@ -678,7 +708,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: Text(failureText(l10n, failure),
                 style: TextStyle(color: scheme.onErrorContainer)),
           ),
-          TextButton(onPressed: _openSettings, child: Text(l10n.settings)),
+          if (failure.reason != FailureReason.notConfigured &&
+              failure.reason != FailureReason.unauthorized)
+            TextButton(onPressed: _maybeRefresh, child: Text(l10n.retry)),
+          if (failure.reason == FailureReason.notConfigured ||
+              failure.reason == FailureReason.unauthorized)
+            TextButton(onPressed: _openSettings, child: Text(l10n.settings)),
         ],
       ),
     );

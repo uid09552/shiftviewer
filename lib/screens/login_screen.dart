@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/l10n_helpers.dart';
+import '../services/app_settings.dart';
 import '../services/auth_service.dart';
 import 'settings_screen.dart';
 
@@ -14,6 +15,7 @@ class LoginScreen extends StatelessWidget {
     final auth = context.watch<AuthController>();
     final theme = Theme.of(context);
     final l10n = context.l10n;
+    final settings = context.watch<SettingsController>().settings;
     final busy = auth.status == AuthStatus.authenticating;
 
     return Scaffold(
@@ -42,9 +44,13 @@ class LoginScreen extends StatelessWidget {
                   _errorBox(context, auth.errorMessage!),
                 if (!auth.isLoginSupported)
                   _errorBox(context, l10n.loginUnsupported),
+                if (!settings.isConfigured)
+                  _errorBox(context, l10n.notConfigured),
                 FilledButton.icon(
                   onPressed:
-                      (busy || !auth.isLoginSupported) ? null : auth.login,
+                      (busy || !auth.isLoginSupported || !settings.isConfigured)
+                          ? null
+                          : auth.login,
                   icon: busy
                       ? const SizedBox(
                           width: 18,

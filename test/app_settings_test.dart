@@ -69,4 +69,22 @@ void main() {
     );
     expect(web.postLogoutRedirectUri, 'http://localhost:8900/');
   });
+
+  test('a fresh install points at no server', () {
+    expect(AppSettings.initial().isConfigured, isFalse);
+    expect(const AppSettings().isConfigured, isFalse);
+  });
+
+  test('the issuer is derived from the API base when left empty', () {
+    const s = AppSettings(baseUrl: 'https://idp.test:8443/api/v1');
+    expect(s.effectiveIssuer, 'https://idp.test:8443/auth/realms/shift');
+    expect(s.tokenEndpoint,
+        'https://idp.test:8443/auth/realms/shift/protocol/openid-connect/token');
+    const explicit = AppSettings(
+      baseUrl: 'https://idp.test/api/v1',
+      oidcIssuer: 'https://sso.test/realms/x',
+    );
+    expect(explicit.effectiveIssuer, 'https://sso.test/realms/x');
+    expect(AppSettings.issuerFromBase('nonsense'), '');
+  });
 }

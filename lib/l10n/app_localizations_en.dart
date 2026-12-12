@@ -774,6 +774,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retry => 'Retry';
 
   @override
+  String get errorOffline =>
+      'No connection to the server. Check your network and try again.';
+
+  @override
+  String get errorTimeout =>
+      'The server did not answer in time. Try again.';
+
+  @override
+  String get errorUnauthorized =>
+      'Your session has expired. Sign in again.';
+
+  @override
+  String get errorForbidden =>
+      'Your role may not do this.';
+
+  @override
   String get adminForbidden => 'Your role may not do this.';
 
   @override

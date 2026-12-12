@@ -27,6 +27,14 @@ String failureText(AppLocalizations l10n, DataFailure failure) {
       return l10n.wishConflict;
     case FailureReason.wishesClosed:
       return l10n.wishWindowClosedDetail;
+    case FailureReason.offline:
+      return l10n.errorOffline;
+    case FailureReason.timeout:
+      return l10n.errorTimeout;
+    case FailureReason.unauthorized:
+      return l10n.errorUnauthorized;
+    case FailureReason.forbidden:
+      return l10n.errorForbidden;
     case FailureReason.request:
       final detail = failure.detail ?? '';
       final code = failure.statusCode;
