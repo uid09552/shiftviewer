@@ -5,6 +5,7 @@ import '../l10n/l10n_helpers.dart';
 import '../models/models.dart';
 import '../services/shift_data_controller.dart';
 import 'day_paint_selection.dart';
+import 'day_semantics.dart';
 
 /// A single-week strip (Mon–Sun). Selecting a day calls [onDaySelected]; long
 /// pressing one — and dragging across the rest — calls [onDaysPainted], which
@@ -71,7 +72,13 @@ class WeekView extends StatelessWidget {
                   ? theme.colorScheme.errorContainer.withValues(alpha: 0.35)
                   : theme.colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(10),
-          child: InkWell(
+          child: Semantics(
+            button: true,
+            selected: isSelected,
+            label: daySemanticsLabel(context, data, day),
+            excludeSemantics: true,
+            onTap: () => onDaySelected(day),
+            child: InkWell(
             borderRadius: BorderRadius.circular(10),
             onTap: () => onDaySelected(day),
             child: Container(
@@ -110,6 +117,7 @@ class WeekView extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
             ),
           ),
         ),

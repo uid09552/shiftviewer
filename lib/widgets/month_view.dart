@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../services/shift_data_controller.dart';
 import 'day_paint_selection.dart';
+import 'day_semantics.dart';
 import 'weekday_header.dart';
 
 /// A month grid (Mon–Sun) with shift markers. Selecting a day calls
@@ -131,7 +132,13 @@ class MonthView extends StatelessWidget {
                   ? theme.colorScheme.errorContainer.withValues(alpha: 0.35)
                   : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
-          child: InkWell(
+          child: Semantics(
+            button: true,
+            selected: isSelected,
+            label: daySemanticsLabel(context, data, day),
+            excludeSemantics: true,
+            onTap: () => onDaySelected(day),
+            child: InkWell(
             borderRadius: BorderRadius.circular(8),
             onTap: () => onDaySelected(day),
             child: Container(
@@ -167,6 +174,7 @@ class MonthView extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
             ),
           ),
         ),
