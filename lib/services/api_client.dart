@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -13,7 +14,24 @@ import 'http_client_factory.dart';
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
-  ApiException(this.message, {this.statusCode});
+
+  /// The request never got an answer: no connection ([isTimeout] false) or no
+  /// reply in time ([isTimeout] true).
+  final bool isNetwork;
+  final bool isTimeout;
+  ApiException(
+    this.message, {
+    this.statusCode,
+    this.isNetwork = false,
+    this.isTimeout = false,
+  });
+
+  /// Wraps a transport failure, keeping the raw text out of the way.
+  factory ApiException.transport(Object error) => ApiException(
+        'Network error: $error',
+        isNetwork: true,
+        isTimeout: error is TimeoutException,
+      );
 
   /// The write needs an `X-Change-Reason` (`428 reason_required`): it touches
   /// a published day inside the freeze window or a locked month.
@@ -124,7 +142,29 @@ class ShiftApiClient {
     return attempt(renewed);
   }
 
+  /// Idempotent GETs are tried once more, after a short pause, when the
+  /// connection failed or the gateway answered 502/503/504 — flaky Wi-Fi and
+  /// a restarting backend are usual enough not to bother the user with.
   Future<dynamic> _get(String path, [Map<String, String>? query]) async {
+    try {
+      return await _getOnce(path, query);
+    } on ApiException catch (e) {
+      final transient = e.isNetwork ||
+          e.statusCode == 502 ||
+          e.statusCode == 503 ||
+          e.statusCode == 504;
+      if (!transient) rethrow;
+      debugPrint('[api] GET $path failed (${e.statusCode ?? 'network'}), retrying once');
+      await Future<void>.delayed(retryDelay);
+      return _getOnce(path, query);
+    }
+  }
+
+  /// Pause before the single retry of a GET; tests shorten it.
+  @visibleForTesting
+  static Duration retryDelay = const Duration(milliseconds: 600);
+
+  Future<dynamic> _getOnce(String path, [Map<String, String>? query]) async {
     final http.Response res;
     try {
       res = await _withAuthRetry((headers) {
@@ -137,7 +177,7 @@ class ShiftApiClient {
             .timeout(const Duration(seconds: 15));
       });
     } catch (e) {
-      throw ApiException('Network error: $e');
+      throw ApiException.transport(e);
     }
     if (res.statusCode < 200 || res.statusCode >= 300) {
       debugPrint(
@@ -184,7 +224,7 @@ class ShiftApiClient {
         return http.Response.fromStream(streamed);
       });
     } catch (e) {
-      throw ApiException('Network error: $e');
+      throw ApiException.transport(e);
     }
     if (res.statusCode < 200 || res.statusCode >= 300) {
       debugPrint(
@@ -287,7 +327,7 @@ class ShiftApiClient {
             .timeout(const Duration(minutes: 5));
       });
     } catch (e) {
-      throw ApiException('Network error: $e');
+      throw ApiException.transport(e);
     }
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException(
