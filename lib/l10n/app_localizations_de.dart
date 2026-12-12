@@ -795,8 +795,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Deine Sitzung ist abgelaufen. Melde dich erneut an.';
 
   @override
-  String get errorForbidden =>
-      'Deine Rolle darf das nicht.';
+  String get errorForbidden => 'Deine Rolle darf das nicht.';
 
   @override
   String get adminForbidden => 'Ihre Rolle darf das nicht.';
