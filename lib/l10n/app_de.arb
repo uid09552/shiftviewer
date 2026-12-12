@@ -25,6 +25,7 @@
   "save": "Speichern",
 
   "employee": "Mitarbeiter",
+  "searchDayRoster": "Person, Arbeitsplatz oder Schicht suchen",
   "allEmployees": "Alle Mitarbeiter",
 
   "weekTitle": "{month} {year} · KW{week}",

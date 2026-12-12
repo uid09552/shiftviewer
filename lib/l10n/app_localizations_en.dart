@@ -71,6 +71,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get employee => 'Employee';
 
   @override
+  String get searchDayRoster => 'Search person, workstation or shift';
+
+  @override
   String get allEmployees => 'All employees';
 
   @override

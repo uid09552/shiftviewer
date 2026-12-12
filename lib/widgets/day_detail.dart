@@ -432,17 +432,43 @@ class DayDetailSummary extends StatelessWidget {
 
 /// The scrollable shift listing for the selected day: every confirmed plan
 /// grouped by shift, then by workstation, with each employee's presence.
-class DayShiftList extends StatelessWidget {
+class DayShiftList extends StatefulWidget {
   final DateTime day;
   final ShiftDataController data;
 
   const DayShiftList({super.key, required this.day, required this.data});
 
   @override
+  State<DayShiftList> createState() => _DayShiftListState();
+}
+
+class _DayShiftListState extends State<DayShiftList> {
+  String _query = '';
+
+  DateTime get day => widget.day;
+  ShiftDataController get data => widget.data;
+
+  /// The day's plans narrowed by the search text: it matches the employee's,
+  /// workstation's or shift's name, case-insensitively.
+  List<ConfirmedShiftPlan> _filtered() {
+    final all = data.allPlansForDay(day);
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return all;
+    bool hit(String? v) => v != null && v.toLowerCase().contains(q);
+    return all
+        .where((p) =>
+            hit(data.employeeById(p.employeeId)?.name) ||
+            hit(data.workstationById(p.workstationId)?.name) ||
+            hit(data.shiftById(p.shiftId)?.name))
+        .toList();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final plans = data.allPlansForDay(day);
-    if (plans.isEmpty) {
+    final plans = _filtered();
+    final hasAny = data.allPlansForDay(day).isNotEmpty;
+    if (!hasAny) {
       // A list rather than a bare centred text, so pulling down to reload
       // works on an empty day too.
       return LayoutBuilder(
@@ -459,12 +485,27 @@ class DayShiftList extends StatelessWidget {
 
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      children: _buildShiftGroups(context),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+          child: TextField(
+            onChanged: (v) => setState(() => _query = v),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              isDense: true,
+              prefixIcon: const Icon(Icons.search),
+              hintText: context.l10n.searchDayRoster,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+        ),
+        ..._buildShiftGroups(context, plans),
+      ],
     );
   }
 
-  List<Widget> _buildShiftGroups(BuildContext context) {
-    final plans = data.allPlansForDay(day);
+  List<Widget> _buildShiftGroups(
+      BuildContext context, List<ConfirmedShiftPlan> plans) {
 
     // Group by shift id (null shift id = off/absent bucket).
     final byShift = <String?, List<ConfirmedShiftPlan>>{};
