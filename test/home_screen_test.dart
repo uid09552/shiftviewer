@@ -108,4 +108,25 @@ void main() {
     expect(find.byType(RefreshProgressIndicator), findsOneWidget);
     await tester.pumpAndSettle();
   });
+
+  for (final scale in [1.5, 2.0]) {
+    testWidgets('every view survives text scale $scale', (tester) async {
+      _largeText(tester, scale);
+      await tester.pumpWidget(_host());
+      await tester.pump();
+      for (final label in ['Week', 'Month', 'Wishes', 'Day']) {
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: label);
+      }
+    });
+  }
+}
+
+void _largeText(WidgetTester tester, double scale) {
+  tester.view.physicalSize = const Size(400, 800);
+  tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = scale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 }

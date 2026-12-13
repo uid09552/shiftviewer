@@ -23,7 +23,14 @@ class WeekdayHeader extends StatelessWidget {
           for (final l in ordered)
             Expanded(
               child: Center(
-                child: Text(l, style: Theme.of(context).textTheme.labelSmall),
+                // One line, shrunk rather than wrapped when large text meets
+                // a narrow column.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(l,
+                      maxLines: 1,
+                      style: Theme.of(context).textTheme.labelSmall),
+                ),
               ),
             ),
         ],

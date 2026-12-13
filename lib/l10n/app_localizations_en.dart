@@ -940,7 +940,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get admRosterLegend =>
-      'Tap a day to assign a shift, mark an absence or clear it. ★ = wish.';
+      'Tap a day to assign a shift, mark an absence or clear it. ★ = wish granted, ☆ = wish not granted.';
 
   @override
   String get admAbsenceShortSick => 'Sick';
@@ -2052,4 +2052,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String admWishScheduleNextChangeCloses(String when) {
     return 'Closes $when';
   }
+
+  @override
+  String get scopeSheetTitle => 'Show the shifts of';
+
+  @override
+  String get scopeMyShifts => 'My shifts';
+
+  @override
+  String get scopeEveryone => 'Everyone';
+
+  @override
+  String get scopeEveryoneReadOnly => 'The whole roster, read only';
+
+  @override
+  String get scopeEveryoneAll => 'The whole roster';
+
+  @override
+  String get scopeSearchHint => 'Search by name or e-mail';
+
+  @override
+  String scopeNoMatches(String query) {
+    return 'Nobody matches “$query”.';
+  }
+
+  @override
+  String scopePickerLabel(String who) {
+    return 'Showing the shifts of $who. Tap to change.';
+  }
+
+  @override
+  String get scopeNoOwnRecordTitle => 'No employee record matches your account';
+
+  @override
+  String scopeNoOwnRecordAccount(String account) {
+    return 'No employee record matches your account ($account).';
+  }
+
+  @override
+  String get scopeNoOwnRecordViewer =>
+      'Ask a planner to enter your e-mail on your employee record. Until then you can only look at the whole roster.';
+
+  @override
+  String get scopeNoOwnRecordManager =>
+      'Pick an employee from the name at the top, or enter your e-mail on your own employee record to land on your shifts.';
+
+  @override
+  String get wishPlannerSwitchToMine =>
+      'Switch to My shifts at the top to plan your shift wishes.';
+
+  @override
+  String get wishWindowLocked => 'outside the wish window';
+
+  @override
+  String get rosterCellEmpty => 'nothing planned';
 }

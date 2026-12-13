@@ -28,7 +28,14 @@ nothing here is a separate source of truth.
 
 **For everyone**
 - Month, week, and day calendar views of your own shifts, with a one-tap
-  switch to see who else is on.
+  switch to see who else is on. The app finds your own employee record
+  (the backend's `/self`, else your e-mail) and remembers per user whose
+  shifts you last looked at; if no record matches your account it says so.
+  A `shift-viewer` sees **My shifts** or, read-only, **Everyone**; planners
+  and admins pick anyone from a searchable list.
+- Screen-reader friendly calendars: every day and roster cell is read out as
+  date, shift, workstation, absence and wish, absences and wishes carry an
+  icon as well as a colour, and the layouts hold up at 200 % text size.
 - Public holidays marked on the calendar (a holiday runs on Sunday times and
   counts as a weekend day for planning).
 - Place, withdraw, and browse shift wishes inside the tenant's open window,
@@ -89,7 +96,7 @@ Everything the app needs is entered in **Settings** and persisted locally
 | API base URL | The backend's REST API, e.g. `https://your-host/api/v1`. |
 | OIDC issuer / client ID / redirect URI | Keycloak (or another OIDC provider) realm this app signs in against. |
 | Username / password or bearer token | Manual auth, for a deployment without OIDC set up. |
-| Employee ID | Optional; scopes the calendar to one employee without needing to pick them each time. |
+| Employee ID | Optional; your own employee record, for a backend without `/self` whose e-mail match does not find you. |
 | Language | English or German, or "follow the device". |
 
 The project ships with defaults pointing at the maintainers' own deployment,

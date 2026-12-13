@@ -2284,8 +2284,63 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /self:
+    get:
+      tags:
+        - Users
+      summary: Who the caller is
+      description: >
+        The caller's roles, identity and own employee. `employee_id` is the
+        caller's employee in their tenant, matched by e-mail or username the way
+        shift swaps identify the requester; null when nothing matches. Any role
+        may call it; it never returns another user's data.
+      operationId: getSelf
+      responses:
+        '200':
+          description: The caller
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserInfo'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
 components:
   schemas:
+    UserInfo:
+      type: object
+      required: [roles]
+      properties:
+        sub:
+          type: string
+          nullable: true
+        preferred_username:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        given_name:
+          type: string
+          nullable: true
+        family_name:
+          type: string
+          nullable: true
+        roles:
+          type: array
+          description: The caller's shift roles
+          items:
+            type: string
+            enum: [shift-admin, shift-planner, shift-viewer]
+        employee_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: The caller's own employee, or null when none matches their e-mail or username
+
     Employee:
       type: object
       required:

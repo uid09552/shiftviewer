@@ -377,6 +377,12 @@ class ShiftApiClient {
     return Employee.fromJson(data as Map<String, dynamic>);
   }
 
+  /// Who the caller is: roles, identity and their own employee (`/self`).
+  Future<UserInfo> getSelf() async {
+    final data = await _get('/self');
+    return UserInfo.fromJson(data as Map<String, dynamic>);
+  }
+
   /// All workstations.
   Future<List<Workstation>> listWorkstations() async {
     final data = await _get('/workstations');

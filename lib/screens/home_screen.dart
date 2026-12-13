@@ -7,7 +7,6 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n_helpers.dart';
-import '../models/models.dart';
 import '../services/app_settings.dart';
 import '../services/auth_service.dart';
 import '../services/iso_week.dart';
@@ -15,6 +14,7 @@ import '../services/shift_data_controller.dart';
 import '../widgets/calendar_export_sheet.dart';
 import '../widgets/day_detail.dart';
 import '../widgets/day_legend.dart';
+import '../widgets/employee_scope_sheet.dart';
 import '../widgets/month_view.dart';
 import '../widgets/resizable_pane.dart';
 import '../widgets/shift_wish_sheet.dart';
@@ -44,7 +44,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   DateTime _anchor = DateTime.now();
   DateTime _selectedDay = dateKey(DateTime.now());
   String _lastSettingsKey = '';
-  bool _preselectDone = false;
+
+  /// The "no employee record matches your account" hint was closed for this
+  /// session.
+  bool _noRecordHintDismissed = false;
 
   /// Height the user dragged the day view's summary pane to; null means the
   /// pane sizes itself to its content. It is the requested value —
@@ -80,6 +83,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // A new home screen is a new session: whoever signed in before on this
+    // device must not leave their scope behind.
+    context.read<ShiftDataController>().forgetIdentity();
     _scheduleMidnight();
     // Load once settings are available.
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeRefresh());
@@ -148,27 +154,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     data.updateTokenProvider(context.read<AuthController>().validAccessToken);
     final range = _visibleRange();
     await data.refresh(range.$1, range.$2);
-    if (mounted) _maybePreselectEmployee();
+    if (mounted) _settleScope();
   }
 
-  /// Once employees are loaded, preselect the one whose email matches the
-  /// signed-in user's token email. Runs at most once; the user can change it.
-  void _maybePreselectEmployee() {
-    if (_preselectDone) return;
-    final data = context.read<ShiftDataController>();
-    if (data.employees.isEmpty) return;
-    _preselectDone = true;
-    if (data.selectedEmployeeId != null) return;
-    final email = context.read<AuthController>().userEmail?.trim().toLowerCase();
-    if (email == null || email.isEmpty) return;
-    Employee? match;
-    for (final e in data.employees) {
-      if (e.email.trim().toLowerCase() == email) {
-        match = e;
-        break;
-      }
-    }
-    if (match != null) data.selectEmployee(match.id);
+  /// Once employees are loaded, works out whose roster to show — the choice
+  /// remembered for this user, else their own employee record (`/self`, else
+  /// an e-mail match) — and, for a viewer, locks the scope to themself.
+  /// Runs once per session; the user can change the choice afterwards.
+  void _settleScope() {
+    final auth = context.read<AuthController>();
+    context.read<ShiftDataController>().settleScope(
+          email: auth.userEmail,
+          subject: auth.userSubject,
+          tokenRoles: auth.roles,
+        );
   }
 
   /// The inclusive [from, to] range the current view needs. The month grids are
@@ -399,6 +398,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           _toolbar(context),
           if (data.loading) const LinearProgressIndicator(minHeight: 2),
           if (data.error != null) _errorBanner(context, data.error!),
+          if (data.noOwnRecord && !_noRecordHintDismissed)
+            NoOwnRecordHint(
+              account: context.read<AuthController>().userEmail,
+              viewer: data.scopeLocked,
+              onDismiss: () => setState(() => _noRecordHintDismissed = true),
+            ),
           Expanded(child: _viewBody(context, data)),
         ],
       ),
@@ -591,45 +596,59 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     showShiftWishSheet(context, days: sorted, data: data);
   }
 
+  /// The scope switch in the app bar: whose shifts everything below shows.
+  /// Opens a searchable sheet; a viewer only gets their own shifts and the
+  /// whole roster, read-only.
   Widget _employeeSelector(BuildContext context, ShiftDataController data) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
     final selected = data.selectedEmployee;
+    final mine = selected != null && selected.id == data.ownEmployeeId;
+    final who = selected == null
+        ? (data.scopeLocked ? l10n.scopeEveryone : l10n.allEmployees)
+        : mine
+            ? l10n.scopeMyShifts
+            : selected.name;
+    final enabled = data.employees.isNotEmpty;
 
-    return PopupMenuButton<String?>(
-      enabled: data.employees.isNotEmpty,
-      tooltip: l10n.employee,
-      initialValue: data.selectedEmployeeId,
-      onSelected: data.selectEmployee,
-      itemBuilder: (context) => [
-        PopupMenuItem<String?>(
-          value: null,
-          child: Text(l10n.allEmployees),
-        ),
-        const PopupMenuDivider(),
-        for (final e in data.employees)
-          PopupMenuItem<String?>(
-            value: e.id,
-            child: Text(e.name, overflow: TextOverflow.ellipsis),
-          ),
-      ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.person_outline, size: 20),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                selected?.name ?? l10n.allEmployees,
-                style: theme.textTheme.titleMedium,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: l10n.scopePickerLabel(mine ? '$who (${selected.name})' : who),
+      excludeSemantics: true,
+      child: InkWell(
+        key: const Key('employeeScopeButton'),
+        onTap: enabled
+            ? () => showEmployeeScopeSheet(
+                  context,
+                  data: data,
+                  account: context.read<AuthController>().userEmail,
+                )
+            : null,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  selected == null ? Icons.groups_outlined : Icons.person_outline,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    who,
+                    style: theme.textTheme.titleMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const Icon(Icons.arrow_drop_down),
+              ],
             ),
-            const Icon(Icons.arrow_drop_down),
-          ],
+          ),
         ),
       ),
     );
@@ -696,24 +715,39 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _errorBanner(BuildContext context, DataFailure failure) {
     final scheme = Theme.of(context).colorScheme;
     final l10n = context.l10n;
+    final toSettings = failure.reason == FailureReason.notConfigured ||
+        failure.reason == FailureReason.unauthorized;
+    final action = toSettings
+        ? TextButton(onPressed: _openSettings, child: Text(l10n.settings))
+        : TextButton(onPressed: _maybeRefresh, child: Text(l10n.retry));
+    final message = Text(failureText(l10n, failure),
+        style: TextStyle(color: scheme.onErrorContainer));
+    // With large text a button beside the message leaves the message a
+    // sliver of width and the banner grows taller than the screen, so the
+    // button moves underneath it instead.
+    final large = MediaQuery.textScalerOf(context).scale(14) > 14 * 1.3;
     return Container(
       width: double.infinity,
       color: scheme.errorContainer,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
+        crossAxisAlignment:
+            large ? CrossAxisAlignment.start : CrossAxisAlignment.center,
         children: [
           Icon(Icons.warning_amber, size: 18, color: scheme.onErrorContainer),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(failureText(l10n, failure),
-                style: TextStyle(color: scheme.onErrorContainer)),
+            child: large
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      message,
+                      Align(alignment: Alignment.centerRight, child: action),
+                    ],
+                  )
+                : message,
           ),
-          if (failure.reason != FailureReason.notConfigured &&
-              failure.reason != FailureReason.unauthorized)
-            TextButton(onPressed: _maybeRefresh, child: Text(l10n.retry)),
-          if (failure.reason == FailureReason.notConfigured ||
-              failure.reason == FailureReason.unauthorized)
-            TextButton(onPressed: _openSettings, child: Text(l10n.settings)),
+          if (!large) action,
         ],
       ),
     );

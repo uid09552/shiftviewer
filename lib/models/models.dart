@@ -103,6 +103,43 @@ class Shift {
   }
 }
 
+/// Who the caller is, as `GET /self` reports it: their shift roles, the
+/// identity claims, and — matched by the server the same way shift swaps
+/// identify a requester — their own employee in the tenant.
+class UserInfo {
+  final String? sub;
+  final String? preferredUsername;
+  final String? email;
+  final String? name;
+
+  /// The caller's `shift-*` roles.
+  final Set<String> roles;
+
+  /// The caller's own employee, or null when none matches their e-mail or
+  /// username.
+  final String? employeeId;
+
+  const UserInfo({
+    this.sub,
+    this.preferredUsername,
+    this.email,
+    this.name,
+    this.roles = const {},
+    this.employeeId,
+  });
+
+  factory UserInfo.fromJson(Map<String, dynamic> json) => UserInfo(
+    sub: json['sub'] as String?,
+    preferredUsername: json['preferred_username'] as String?,
+    email: json['email'] as String?,
+    name: json['name'] as String?,
+    roles: {
+      for (final r in json['roles'] as List<dynamic>? ?? const []) '$r',
+    },
+    employeeId: json['employee_id'] as String?,
+  );
+}
+
 class Employee {
   final String id;
   final String name;

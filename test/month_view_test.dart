@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shiftviewer/l10n/app_localizations.dart';
 import 'package:shiftviewer/services/app_settings.dart';
 import 'package:shiftviewer/services/shift_data_controller.dart';
 import 'package:shiftviewer/widgets/month_view.dart';
@@ -14,6 +15,8 @@ final _sixWeekMonth = DateTime(2026, 5, 1);
 
 Widget _host(DateTime month) => MaterialApp(
       locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: MonthView(
           visibleMonth: month,

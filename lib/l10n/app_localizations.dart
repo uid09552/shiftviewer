@@ -1535,7 +1535,7 @@ abstract class AppLocalizations {
   /// No description provided for @admRosterLegend.
   ///
   /// In en, this message translates to:
-  /// **'Tap a day to assign a shift, mark an absence or clear it. ★ = wish.'**
+  /// **'Tap a day to assign a shift, mark an absence or clear it. ★ = wish granted, ☆ = wish not granted.'**
   String get admRosterLegend;
 
   /// No description provided for @admAbsenceShortSick.
@@ -3408,6 +3408,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Closes {when}'**
   String admWishScheduleNextChangeCloses(String when);
+
+  /// No description provided for @scopeSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the shifts of'**
+  String get scopeSheetTitle;
+
+  /// No description provided for @scopeMyShifts.
+  ///
+  /// In en, this message translates to:
+  /// **'My shifts'**
+  String get scopeMyShifts;
+
+  /// No description provided for @scopeEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get scopeEveryone;
+
+  /// No description provided for @scopeEveryoneReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole roster, read only'**
+  String get scopeEveryoneReadOnly;
+
+  /// No description provided for @scopeEveryoneAll.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole roster'**
+  String get scopeEveryoneAll;
+
+  /// No description provided for @scopeSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or e-mail'**
+  String get scopeSearchHint;
+
+  /// No description provided for @scopeNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody matches “{query}”.'**
+  String scopeNoMatches(String query);
+
+  /// No description provided for @scopePickerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the shifts of {who}. Tap to change.'**
+  String scopePickerLabel(String who);
+
+  /// No description provided for @scopeNoOwnRecordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No employee record matches your account'**
+  String get scopeNoOwnRecordTitle;
+
+  /// No description provided for @scopeNoOwnRecordAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'No employee record matches your account ({account}).'**
+  String scopeNoOwnRecordAccount(String account);
+
+  /// No description provided for @scopeNoOwnRecordViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a planner to enter your e-mail on your employee record. Until then you can only look at the whole roster.'**
+  String get scopeNoOwnRecordViewer;
+
+  /// No description provided for @scopeNoOwnRecordManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an employee from the name at the top, or enter your e-mail on your own employee record to land on your shifts.'**
+  String get scopeNoOwnRecordManager;
+
+  /// No description provided for @wishPlannerSwitchToMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to My shifts at the top to plan your shift wishes.'**
+  String get wishPlannerSwitchToMine;
+
+  /// No description provided for @wishWindowLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'outside the wish window'**
+  String get wishWindowLocked;
+
+  /// No description provided for @rosterCellEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'nothing planned'**
+  String get rosterCellEmpty;
 }
 
 class _AppLocalizationsDelegate

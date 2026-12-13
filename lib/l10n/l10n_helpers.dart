@@ -65,6 +65,14 @@ String absenceLabel(AppLocalizations l10n, String? type) {
   }
 }
 
+/// A one-to-three letter tag for an absence in a roster or calendar cell.
+String absenceShort(AppLocalizations l10n, String? type) => switch (type) {
+  'sick' => l10n.admAbsenceShortSick,
+  'day_off' => l10n.admAbsenceShortDayOff,
+  'holiday' => l10n.admAbsenceShortHoliday,
+  _ => l10n.admAbsenceShortFree,
+};
+
 /// Names a workstation's scheduling priority in the current language.
 String priorityLabel(AppLocalizations l10n, String priority) {
   switch (priority) {

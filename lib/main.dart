@@ -6,6 +6,7 @@ import 'l10n/app_localizations.dart';
 import 'screens/auth_gate.dart';
 import 'services/app_settings.dart';
 import 'services/auth_service.dart';
+import 'services/employee_scope.dart';
 import 'services/shift_data_controller.dart';
 
 Future<void> main() async {
@@ -29,7 +30,11 @@ class ShiftViewerApp extends StatelessWidget {
         // Data controller starts with default settings; HomeScreen re-syncs it
         // with the loaded/edited settings before each refresh.
         ChangeNotifierProvider(
-          create: (_) => ShiftDataController(const AppSettings()),
+          create: (_) => ShiftDataController(
+            const AppSettings(),
+            // Remembers whose shifts each user last looked at.
+            scopeStore: FileScopeStore(),
+          ),
         ),
         // Auth reads the OIDC config from the settings controller above.
         ChangeNotifierProvider(

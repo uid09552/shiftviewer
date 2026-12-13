@@ -89,32 +89,32 @@ class WeekView extends StatelessWidget {
                     : null,
               ),
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-              child: Column(
+              // One scrolling column, labels included: with large text in a
+              // short strip the cell scrolls instead of overflowing.
+              child: ListView(
+                padding: EdgeInsets.zero,
                 children: [
                   Text(DateFormat.E(context.dateLocale).format(day),
+                      textAlign: TextAlign.center,
                       style: theme.textTheme.labelSmall),
                   const SizedBox(height: 2),
                   Text('${day.day}',
+                      textAlign: TextAlign.center,
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: holiday != null ? theme.colorScheme.error : null,
                         fontWeight:
                             isToday ? FontWeight.bold : FontWeight.normal,
                       )),
                   const SizedBox(height: 6),
-                  Expanded(
-                    child: ListView(
-                      padding: EdgeInsets.zero,
-                      children: [
-                        for (final p in plans)
-                          _shiftChip(
-                              context,
-                              data.shiftById(p.shiftId)?.shortName,
-                              data.shiftById(p.shiftId)?.displayColor,
-                              p.isPresent),
-                        if (wish != null) _wishChip(context, wishShift),
-                      ],
-                    ),
-                  ),
+                  for (final p in plans)
+                    p.isPresent
+                        ? _shiftChip(
+                            context,
+                            data.shiftById(p.shiftId)?.shortName,
+                            data.shiftById(p.shiftId)?.displayColor,
+                          )
+                        : _absenceChip(context, p.absenceType),
+                  if (wish != null) _wishChip(context, wishShift),
                 ],
               ),
             ),
@@ -158,23 +158,57 @@ class WeekView extends StatelessWidget {
     );
   }
 
-  Widget _shiftChip(
-      BuildContext context, String? label, Color? color, bool present) {
+  Widget _shiftChip(BuildContext context, String? label, Color? color) {
     final c = color ?? Theme.of(context).colorScheme.outline;
+    final bg = c.withValues(alpha: 0.85);
     return Container(
       margin: const EdgeInsets.only(bottom: 3),
       padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
       decoration: BoxDecoration(
-        color: present ? c.withValues(alpha: 0.85) : c.withValues(alpha: 0.25),
+        color: bg,
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
-        label ?? (present ? '?' : '—'),
+        label ?? '?',
         textAlign: TextAlign.center,
         style: TextStyle(
           fontSize: 10,
-          color: present ? Colors.white : Theme.of(context).colorScheme.onSurface,
+          // White on a light shift colour is unreadable; pick the side the
+          // colour needs.
+          color: ThemeData.estimateBrightnessForColor(bg) == Brightness.dark
+              ? Colors.white
+              : Colors.black,
         ),
+      ),
+    );
+  }
+
+  /// An absence: an outlined chip with the kind's icon and short tag, so it
+  /// reads as "away" without relying on a faded colour.
+  Widget _absenceChip(BuildContext context, String? type) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 3),
+      padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 3),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: scheme.outline, width: 1),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(absenceIcon(type), size: 9, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 2),
+          Flexible(
+            child: Text(
+              absenceShort(context.l10n, type),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 10, color: scheme.onSurface),
+            ),
+          ),
+        ],
       ),
     );
   }
