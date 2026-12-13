@@ -33,7 +33,12 @@ class WishPlannerView extends StatelessWidget {
     final l10n = context.l10n;
 
     if (data.selectedEmployeeId == null) {
-      return Center(
+      // Scrollable, so large text never pushes the hint off a short screen.
+      return LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(
@@ -43,12 +48,17 @@ class WishPlannerView extends StatelessWidget {
                   size: 48, color: theme.colorScheme.outlineVariant),
               const SizedBox(height: 12),
               Text(
-                l10n.wishPlannerPickEmployee,
+                data.scopeLocked && data.ownEmployeeId != null
+                    ? l10n.wishPlannerSwitchToMine
+                    : l10n.wishPlannerPickEmployee,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: theme.colorScheme.outline),
               ),
             ],
+          ),
+        ),
+            ),
           ),
         ),
       );
@@ -224,7 +234,21 @@ class WishPlannerView extends StatelessWidget {
               ? Colors.transparent
               : color.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(8),
-          child: InkWell(
+          child: Semantics(
+            button: editable,
+            enabled: editable,
+            label: [
+              DateFormat.MMMMEEEEd(context.dateLocale).format(day),
+              if (wish != null)
+                context.l10n.wishFor(shift?.name ?? context.l10n.unknownShift),
+              if (inMonth && !editable) context.l10n.wishWindowLocked,
+            ].join(', '),
+            excludeSemantics: true,
+            onTap: editable
+                ? () => showShiftWishSheet(context,
+                    days: [dateKey(day)], data: data)
+                : null,
+            child: InkWell(
             borderRadius: BorderRadius.circular(8),
             // Days outside the month belong to a neighbouring month's plan;
             // step there with the toolbar rather than editing them from here.
@@ -279,6 +303,7 @@ class WishPlannerView extends StatelessWidget {
                 ),
               ),
             ),
+          ),
           ),
         ),
       ),

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n_helpers.dart';
 import '../../models/admin_models.dart';
 import '../../models/models.dart';
 import '../../services/admin_api.dart';
 import '../../services/shift_data_controller.dart';
+import '../../widgets/day_semantics.dart';
 import 'admin_common.dart';
 
 /// Absence types a planner can put on a day, in the web UI's order.
@@ -282,17 +282,19 @@ class _RosterScreenState extends State<RosterScreen>
               onRetry: _loadAll,
               builder: () => Column(
                 children: [
-                  _headerRow(context, locale),
-                  const Divider(height: 1),
                   Expanded(
-                    child: visible.isEmpty
-                        ? AdminEmpty(l10n.admNoEmployees)
-                        : ListView.separated(
-                            itemCount: visible.length,
-                            separatorBuilder: (_, _) =>
-                                const Divider(height: 1),
-                            itemBuilder: (_, i) => _row(context, visible[i]),
-                          ),
+                    child: _grid(
+                      context,
+                      header: _headerRow(context, locale),
+                      body: visible.isEmpty
+                          ? AdminEmpty(l10n.admNoEmployees)
+                          : ListView.separated(
+                              itemCount: visible.length,
+                              separatorBuilder: (_, _) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (_, i) => _row(context, visible[i]),
+                            ),
+                    ),
                   ),
                   _legend(context),
                 ],
@@ -306,6 +308,36 @@ class _RosterScreenState extends State<RosterScreen>
 
   static const double _nameWidth = 104;
 
+  /// Narrowest a day column gets: a 48 px tap target plus the cell's margin.
+  /// A phone too narrow for seven of them scrolls the week sideways rather
+  /// than squeezing the cells below a finger's width.
+  static const double _minDayWidth = 52;
+
+  /// Horizontal padding of the header and every row.
+  static const double _rowPadding = 8;
+
+  Widget _grid(
+    BuildContext context, {
+    required Widget header,
+    required Widget body,
+  }) {
+    return LayoutBuilder(builder: (context, constraints) {
+      const minWidth = _nameWidth + _rowPadding + 7 * _minDayWidth;
+      final table = Column(
+        children: [
+          header,
+          const Divider(height: 1),
+          Expanded(child: body),
+        ],
+      );
+      if (constraints.maxWidth >= minWidth) return table;
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(width: minWidth, child: table),
+      );
+    });
+  }
+
   Widget _headerRow(BuildContext context, String locale) {
     final theme = Theme.of(context);
     final today = dateKey(DateTime.now());
@@ -317,6 +349,7 @@ class _RosterScreenState extends State<RosterScreen>
           for (final d in _days)
             Expanded(
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(DateFormat.E(locale).format(d),
                       style: theme.textTheme.labelSmall),
@@ -358,11 +391,12 @@ class _RosterScreenState extends State<RosterScreen>
     final l10n = context.l10n;
     final plan = _plans[_key(e.id, day)];
     final wish = _wishes[_key(e.id, day)];
+    final shift = plan != null && plan.isPresent ? _shift(plan.shiftId) : null;
     Color? bg;
     Color? fg;
     String text = '';
+    IconData? icon;
     if (plan != null && plan.isPresent) {
-      final shift = _shift(plan.shiftId);
       bg = shift?.displayColor ?? theme.colorScheme.secondaryContainer;
       fg = ThemeData.estimateBrightnessForColor(bg) == Brightness.dark
           ? Colors.white
@@ -376,7 +410,30 @@ class _RosterScreenState extends State<RosterScreen>
           ? theme.colorScheme.onErrorContainer
           : theme.colorScheme.onSurfaceVariant;
       text = absenceShort(l10n, plan.absenceType);
+      // The kind of absence as a shape too, not only as red-or-grey.
+      icon = absenceIcon(plan.absenceType);
     }
+    final granted = wish != null && wish.shiftId == plan?.shiftId;
+
+    // What TalkBack reads instead of "F": who, when, what, and the wish.
+    final wishedShift = wish == null ? null : _shift(wish.shiftId);
+    final label = [
+      e.name,
+      DateFormat.MMMMEEEEd(context.dateLocale).format(day),
+      if (plan == null)
+        l10n.rosterCellEmpty
+      else
+        planSemantics(
+          l10n,
+          plan,
+          shift: shift,
+          workstation: _workstation(plan.workstationId),
+        ),
+      if (wish != null)
+        '${l10n.wishFor(wishedShift?.name ?? l10n.unknownShift)}, '
+            '${granted ? l10n.wishGranted : l10n.wishNotGranted}',
+    ].join(', ');
+
     return Padding(
       padding: const EdgeInsets.all(2),
       child: Material(
@@ -387,42 +444,71 @@ class _RosterScreenState extends State<RosterScreen>
               ? BorderSide(color: theme.colorScheme.outlineVariant)
               : BorderSide.none,
         ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(6),
+        child: Semantics(
+          button: true,
+          label: label,
+          excludeSemantics: true,
           onTap: () => _edit(e, day),
-          child: SizedBox(
-            height: 36,
-            child: Stack(
-              children: [
-                Center(
-                  child: Text(
-                    text,
-                    maxLines: 1,
-                    overflow: TextOverflow.clip,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: fg,
-                      fontWeight: FontWeight.w600,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: () => _edit(e, day),
+            // No fixed height: the cell is at least a tap target tall and
+            // grows with the text size instead of clipping it.
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Stack(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 2, vertical: 6),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (icon != null)
+                            Icon(icon, size: 14, color: fg),
+                          Text(
+                            text,
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.fade,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: fg,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                if (wish != null)
-                  Positioned(
-                    right: 1,
-                    top: 1,
-                    child: Icon(
-                      Icons.star_rounded,
-                      size: 11,
-                      color: wish.shiftId == plan?.shiftId
-                          ? Colors.amber
-                          : theme.colorScheme.outline,
+                  if (wish != null)
+                    Positioned(
+                      right: 1,
+                      top: 1,
+                      // Filled when the roster gives the wished shift,
+                      // outlined when it does not — a shape, not a hue.
+                      child: Icon(
+                        granted ? Icons.star_rounded : Icons.star_border_rounded,
+                        size: 12,
+                        color: granted
+                            ? Colors.amber.shade700
+                            : theme.colorScheme.outline,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
+  }
+
+  Workstation? _workstation(String? id) {
+    for (final w in _workstations) {
+      if (w.id == id) return w;
+    }
+    return null;
   }
 
   Widget _legend(BuildContext context) {
@@ -439,14 +525,6 @@ class _RosterScreenState extends State<RosterScreen>
     );
   }
 }
-
-/// A one-to-three letter tag for an absence in a roster cell.
-String absenceShort(AppLocalizations l10n, String? type) => switch (type) {
-  'sick' => l10n.admAbsenceShortSick,
-  'day_off' => l10n.admAbsenceShortDayOff,
-  'holiday' => l10n.admAbsenceShortHoliday,
-  _ => l10n.admAbsenceShortFree,
-};
 
 /// Edits one employee's day: a shift and workstation, an absence, or nothing.
 /// Pops true when something was written.

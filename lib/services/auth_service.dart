@@ -99,6 +99,15 @@ class AuthController extends ChangeNotifier {
     return (claims['email'] ?? claims['preferred_username']) as String?;
   }
 
+  /// Subject (`sub`) of the signed-in user — the stable Keycloak user id.
+  String? get userSubject {
+    final claims = _decodeJwt(_idToken) ??
+        _decodeJwt(_accessToken) ??
+        _decodeJwt(_settings.bearerToken.trim());
+    final sub = claims?['sub'];
+    return sub is String && sub.isNotEmpty ? sub : null;
+  }
+
   /// Realm roles on the access token (`realm_access.roles`), which is where
   /// the backend reads them too. Only the `shift-*` roles matter to the app.
   Set<String> get roles {

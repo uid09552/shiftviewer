@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import '../models/models.dart';
 import 'api_client.dart';
 import 'app_settings.dart';
+import 'employee_scope.dart';
 
 /// Normalises a [DateTime] to a date-only key (midnight, no time zone shifts).
 DateTime dateKey(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -122,7 +123,27 @@ class ShiftDataController extends ChangeNotifier {
   ShiftDataController(
     this._settings, {
     http.Client Function()? httpClientFactory,
-  }) : _httpClientFactory = httpClientFactory;
+    ScopeStore? scopeStore,
+  }) : _httpClientFactory = httpClientFactory,
+       _scopeStore = scopeStore ?? MemoryScopeStore();
+
+  /// Where the last chosen scope is remembered per user across cold starts.
+  final ScopeStore _scopeStore;
+
+  /// The caller as `/self` described them; null until read, or when the
+  /// endpoint is unavailable.
+  UserInfo? _self;
+  bool _selfTried = false;
+
+  /// The signed-in user's own employee, once [settleScope] has worked it out.
+  String? _ownEmployeeId;
+  bool _scopeSettled = false;
+  bool _scopeLocked = false;
+  String? _scopeKey;
+
+  /// Bumped by [forgetIdentity], so answers about a previous session that
+  /// arrive late are dropped.
+  int _identityEpoch = 0;
 
   bool _loading = false;
   DataFailure? _error;
@@ -205,15 +226,111 @@ class ShiftDataController extends ChangeNotifier {
   Workstation? workstationById(String? id) =>
       id == null ? null : _workstationsById[id];
 
-  void updateSettings(AppSettings settings) => _settings = settings;
+  void updateSettings(AppSettings settings) {
+    // Another server is another tenant: who the user is there is unknown.
+    if (settings.baseUrl != _settings.baseUrl) forgetIdentity();
+    _settings = settings;
+  }
   void updateTokenProvider(AccessTokenProvider? provider) =>
       _tokenProvider = provider;
 
   /// Selects the employee whose shifts the calendar highlights (null = all).
+  ///
+  /// While the scope is [scopeLocked] only the user's own employee or
+  /// everyone may be chosen; anything else is ignored. Once the scope has
+  /// settled the choice is remembered for the next start.
   void selectEmployee(String? employeeId) {
+    if (!canSelect(employeeId)) return;
     if (_selectedEmployeeId == employeeId) return;
     _selectedEmployeeId = employeeId;
     notifyListeners();
+    final key = _scopeKey;
+    if (_scopeSettled && key != null) {
+      _scopeStore.write(key, employeeId ?? scopeEveryone);
+    }
+  }
+
+  /// The caller as `/self` described them, when the server offers it.
+  UserInfo? get self => _self;
+
+  /// The signed-in user's own employee id, once the scope has settled.
+  String? get ownEmployeeId => _ownEmployeeId;
+  Employee? get ownEmployee => _employeesById[_ownEmployeeId];
+
+  /// Whether [settleScope] has run for this session.
+  bool get scopeSettled => _scopeSettled;
+
+  /// A `shift-viewer` only sees their own shifts or, read-only, everyone's.
+  bool get scopeLocked => _scopeLocked;
+
+  /// The scope has settled and no employee record belongs to the account.
+  bool get noOwnRecord => _scopeSettled && _ownEmployeeId == null;
+
+  /// Whether [employeeId] (null = everyone) may be chosen as the scope.
+  bool canSelect(String? employeeId) =>
+      !_scopeLocked || employeeId == null || employeeId == _ownEmployeeId;
+
+  /// Works out, once per session and after the first successful load, whose
+  /// roster to show: the choice remembered for this user, else their own
+  /// employee, else everyone. [email], [subject] and [tokenRoles] come from
+  /// the sign-in token and stand in for `/self` when the server lacks it.
+  Future<void> settleScope({
+    String? email,
+    String? subject,
+    Set<String> tokenRoles = const {},
+  }) async {
+    if (_scopeSettled || _employees.isEmpty || !_selfTried) return;
+    _scopeSettled = true;
+    final epoch = _identityEpoch;
+    final self = _self;
+    final roles =
+        self != null && self.roles.isNotEmpty ? self.roles : tokenRoles;
+    _scopeLocked = isViewerOnly(roles);
+    _ownEmployeeId = resolveOwnEmployeeId(
+      employees: _employees,
+      self: self,
+      configuredId: _settings.employeeId,
+      email: email,
+    );
+    final key = _scopeKey =
+        scopeUserKey(self: self, subject: subject, email: email);
+    String? stored;
+    if (key != null) {
+      try {
+        stored = await _scopeStore.read(key);
+      } catch (e) {
+        debugPrint('[data] remembered scope unavailable: $e');
+      }
+    }
+    if (epoch != _identityEpoch) return;
+
+    final current = _selectedEmployeeId;
+    if (current != null && _employeesById.containsKey(current) &&
+        canSelect(current)) {
+      // Chosen in this session before the scope settled: keep it.
+    } else if (stored == scopeEveryone) {
+      _selectedEmployeeId = null;
+    } else if (stored != null &&
+        _employeesById.containsKey(stored) &&
+        canSelect(stored)) {
+      _selectedEmployeeId = stored;
+    } else {
+      _selectedEmployeeId = _ownEmployeeId;
+    }
+    notifyListeners();
+  }
+
+  /// Drops everything known about the signed-in user — a new session starts
+  /// from scratch. Does not notify: it is called while a screen is set up.
+  void forgetIdentity() {
+    _identityEpoch++;
+    _self = null;
+    _selfTried = false;
+    _ownEmployeeId = null;
+    _scopeSettled = false;
+    _scopeLocked = false;
+    _scopeKey = null;
+    _selectedEmployeeId = null;
   }
 
   /// All confirmed plans on [day], across every employee.
@@ -466,6 +583,7 @@ class ShiftDataController extends ChangeNotifier {
         client.listShiftWishes(from, to),
         _loadWishSettings(client),
         _loadHolidays(client, from, to),
+        _loadSelf(client),
       ]);
       final shifts = results[0] as List<Shift>;
       final employees = results[1] as List<Employee>;
@@ -512,6 +630,23 @@ class ShiftDataController extends ChangeNotifier {
         notifyListeners();
       }
     }
+  }
+
+  /// Reads `/self` once per session. Any failure — an older backend without
+  /// the endpoint, a refusal, a timeout — leaves [self] null, and the scope
+  /// then falls back to matching the token's e-mail.
+  Future<void> _loadSelf(ShiftApiClient client) async {
+    if (_selfTried) return;
+    final epoch = _identityEpoch;
+    UserInfo? self;
+    try {
+      self = await client.getSelf();
+    } catch (e) {
+      debugPrint('[data] /self unavailable: $e');
+    }
+    if (epoch != _identityEpoch) return;
+    _self = self;
+    _selfTried = true;
   }
 
   /// Reads the wish window, falling back to the last known one when the

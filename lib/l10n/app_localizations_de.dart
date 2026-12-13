@@ -955,7 +955,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get admRosterLegend =>
-      'Tippen Sie auf einen Tag, um einen Dienst zuzuweisen, eine Abwesenheit einzutragen oder ihn zu leeren. ★ = Wunsch.';
+      'Tippen Sie auf einen Tag, um einen Dienst zuzuweisen, eine Abwesenheit einzutragen oder ihn zu leeren. ★ = Wunsch erfüllt, ☆ = Wunsch nicht erfüllt.';
 
   @override
   String get admAbsenceShortSick => 'K';
@@ -2070,4 +2070,58 @@ class AppLocalizationsDe extends AppLocalizations {
   String admWishScheduleNextChangeCloses(String when) {
     return 'Schließt $when';
   }
+
+  @override
+  String get scopeSheetTitle => 'Dienste anzeigen von';
+
+  @override
+  String get scopeMyShifts => 'Meine Dienste';
+
+  @override
+  String get scopeEveryone => 'Alle';
+
+  @override
+  String get scopeEveryoneReadOnly => 'Der ganze Dienstplan, nur lesen';
+
+  @override
+  String get scopeEveryoneAll => 'Der ganze Dienstplan';
+
+  @override
+  String get scopeSearchHint => 'Nach Name oder E-Mail suchen';
+
+  @override
+  String scopeNoMatches(String query) {
+    return 'Niemand passt zu „$query“.';
+  }
+
+  @override
+  String scopePickerLabel(String who) {
+    return 'Angezeigt: Dienste von $who. Tippen zum Ändern.';
+  }
+
+  @override
+  String get scopeNoOwnRecordTitle => 'Kein Mitarbeiter passt zu Ihrem Konto';
+
+  @override
+  String scopeNoOwnRecordAccount(String account) {
+    return 'Kein Mitarbeiter passt zu Ihrem Konto ($account).';
+  }
+
+  @override
+  String get scopeNoOwnRecordViewer =>
+      'Bitten Sie die Dienstplanung, Ihre E-Mail-Adresse bei Ihrem Mitarbeiter einzutragen. Bis dahin sehen Sie nur den ganzen Dienstplan.';
+
+  @override
+  String get scopeNoOwnRecordManager =>
+      'Wählen Sie oben über den Namen einen Mitarbeiter, oder tragen Sie Ihre E-Mail-Adresse bei Ihrem eigenen Mitarbeiter ein, um direkt Ihre Dienste zu sehen.';
+
+  @override
+  String get wishPlannerSwitchToMine =>
+      'Wechseln Sie oben zu „Meine Dienste“, um Ihre Dienstwünsche zu planen.';
+
+  @override
+  String get wishWindowLocked => 'außerhalb des Wunschzeitraums';
+
+  @override
+  String get rosterCellEmpty => 'nichts geplant';
 }
