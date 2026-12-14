@@ -2124,4 +2124,220 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get rosterCellEmpty => 'nichts geplant';
+
+  @override
+  String monthStatusDueInDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'in $count Tagen zu veröffentlichen',
+      one: 'in 1 Tag zu veröffentlichen',
+      zero: 'heute zu veröffentlichen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String monthStatusDuePassed(String date) {
+    return 'Veröffentlichung war am $date fällig';
+  }
+
+  @override
+  String get monthStatusOverdue => 'Veröffentlichung überfällig';
+
+  @override
+  String rosterMonthChipLabel(String month, String status) {
+    return '$month: $status';
+  }
+
+  @override
+  String rosterMonthSemantics(String month, String status) {
+    return 'Dienstplanstatus für $month: $status. Details anzeigen';
+  }
+
+  @override
+  String rosterMonthTitle(String month) {
+    return 'Dienstplan $month';
+  }
+
+  @override
+  String get rosterMonthDraftDetail =>
+      'Dieser Monat wird noch geplant. Mitarbeitende sehen ihn, sobald er veröffentlicht ist.';
+
+  @override
+  String get rosterMonthPublishedDetail =>
+      'Alle können diesen Monat sehen. Jede Änderung wird den betroffenen Mitarbeitenden gemeldet.';
+
+  @override
+  String get rosterMonthLockedDetail =>
+      'Dieser Monat ist gesperrt. Nur Admins dürfen ihn ändern, und immer mit Begründung.';
+
+  @override
+  String get rosterMonthReopened =>
+      'Von Admins wieder geöffnet: Der Monat bleibt nach seinem letzten Tag veröffentlicht, bis er wieder gesperrt wird.';
+
+  @override
+  String rosterMonthPublishedOn(String date) {
+    return 'Veröffentlicht am $date';
+  }
+
+  @override
+  String rosterMonthPublishedOnBy(String date, String who) {
+    return 'Veröffentlicht am $date von $who';
+  }
+
+  @override
+  String rosterMonthLockedOn(String date) {
+    return 'Gesperrt am $date';
+  }
+
+  @override
+  String rosterMonthLockedOnBy(String date, String who) {
+    return 'Gesperrt am $date von $who';
+  }
+
+  @override
+  String rosterMonthPublishBy(String date) {
+    return 'Veröffentlichen bis $date';
+  }
+
+  @override
+  String get rosterMonthPublish => 'Monat veröffentlichen';
+
+  @override
+  String rosterMonthPublishConfirmTitle(String month) {
+    return '$month veröffentlichen?';
+  }
+
+  @override
+  String get rosterMonthPublishConfirmMessage =>
+      'Alle Mitarbeitenden sehen dann den Dienstplan dieses Monats. Ab dann wird jede Änderung als Änderungshinweis gemeldet.';
+
+  @override
+  String get rosterMonthUnpublish => 'Zurück in den Entwurf';
+
+  @override
+  String rosterMonthUnpublishTitle(String month) {
+    return '$month zurück in den Entwurf?';
+  }
+
+  @override
+  String get rosterMonthUnpublishMessage =>
+      'Mitarbeitende sehen diesen Monat nicht mehr, bis er erneut veröffentlicht wird. Geben Sie einen Grund an; er wird im Änderungsprotokoll festgehalten.';
+
+  @override
+  String get rosterMonthUnlock => 'Monat entsperren';
+
+  @override
+  String rosterMonthUnlockTitle(String month) {
+    return '$month entsperren?';
+  }
+
+  @override
+  String get rosterMonthUnlockMessage =>
+      'Der Monat ist wieder veröffentlicht und bleibt nach seinem letzten Tag offen, bis Admins ihn sperren. Geben Sie einen Grund an; er wird im Änderungsprotokoll festgehalten.';
+
+  @override
+  String get rosterMonthLock => 'Monat sperren';
+
+  @override
+  String rosterMonthLockConfirmTitle(String month) {
+    return '$month sperren?';
+  }
+
+  @override
+  String get rosterMonthLockConfirmMessage =>
+      'Nach dem Sperren können nur Admins diesen Monat ändern, und immer mit Begründung.';
+
+  @override
+  String rosterMonthChanged(String month, String status) {
+    return '$month ist jetzt: $status';
+  }
+
+  @override
+  String get rosterNotPublishedTitle => 'Noch nicht veröffentlicht';
+
+  @override
+  String rosterNotPublishedDetail(String month) {
+    return 'Der Dienstplan für $month wird noch geplant. Ihre Dienste erscheinen hier, sobald er veröffentlicht ist.';
+  }
+
+  @override
+  String noticesTooltip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Dienstplanänderungen: $count ungelesen',
+      one: 'Dienstplanänderungen: 1 ungelesen',
+      zero: 'Dienstplanänderungen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noticesTitle => 'Dienstplanänderungen';
+
+  @override
+  String get noticesEmpty =>
+      'Keine ungelesenen Änderungen. Sie sind auf dem neuesten Stand.';
+
+  @override
+  String noticesMoreUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weitere ungelesene Änderungen sind hier nicht aufgeführt.',
+      one: '1 weitere ungelesene Änderung ist hier nicht aufgeführt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noticesMarkRead => 'Als gelesen markieren';
+
+  @override
+  String get noticesMarkAllRead => 'Alle als gelesen markieren';
+
+  @override
+  String noticeSource(String source) {
+    String _temp0 = intl.Intl.selectLogic(source, {
+      'manual': 'Von der Planung geändert',
+      'take_as_plan': 'Neuer Plan übernommen',
+      'absence': 'Abwesenheit eingetragen',
+      'swap': 'Diensttausch',
+      'replacement': 'Kurzfristige Vertretung',
+      'undo': 'Änderung zurückgenommen',
+      'other': 'Geändert',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String noticeBy(String who) {
+    return 'von $who';
+  }
+
+  @override
+  String noticeReason(String reason) {
+    return 'Grund: $reason';
+  }
+
+  @override
+  String noticeChangedAt(String date) {
+    return 'geändert $date';
+  }
+
+  @override
+  String noticeDayUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ungelesene Dienstplanänderungen',
+      one: '1 ungelesene Dienstplanänderung',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noticeShowDay => 'Tag anzeigen';
 }

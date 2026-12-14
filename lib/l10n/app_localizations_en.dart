@@ -2106,4 +2106,219 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rosterCellEmpty => 'nothing planned';
+
+  @override
+  String monthStatusDueInDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'publish due in $count days',
+      one: 'publish due in 1 day',
+      zero: 'publish due today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String monthStatusDuePassed(String date) {
+    return 'publish was due on $date';
+  }
+
+  @override
+  String get monthStatusOverdue => 'publishing overdue';
+
+  @override
+  String rosterMonthChipLabel(String month, String status) {
+    return '$month: $status';
+  }
+
+  @override
+  String rosterMonthSemantics(String month, String status) {
+    return 'Roster status for $month: $status. Show details';
+  }
+
+  @override
+  String rosterMonthTitle(String month) {
+    return 'Roster for $month';
+  }
+
+  @override
+  String get rosterMonthDraftDetail =>
+      'Planners are still working on this month. Employees see it once it is published.';
+
+  @override
+  String get rosterMonthPublishedDetail =>
+      'Everyone can see this month. Every change to it is reported to the employees it affects.';
+
+  @override
+  String get rosterMonthLockedDetail =>
+      'This month is locked. Only an admin may change it, and always with a reason.';
+
+  @override
+  String get rosterMonthReopened =>
+      'Reopened by an admin: it stays published after its last day until an admin locks it again.';
+
+  @override
+  String rosterMonthPublishedOn(String date) {
+    return 'Published on $date';
+  }
+
+  @override
+  String rosterMonthPublishedOnBy(String date, String who) {
+    return 'Published on $date by $who';
+  }
+
+  @override
+  String rosterMonthLockedOn(String date) {
+    return 'Locked on $date';
+  }
+
+  @override
+  String rosterMonthLockedOnBy(String date, String who) {
+    return 'Locked on $date by $who';
+  }
+
+  @override
+  String rosterMonthPublishBy(String date) {
+    return 'Publish by $date';
+  }
+
+  @override
+  String get rosterMonthPublish => 'Publish month';
+
+  @override
+  String rosterMonthPublishConfirmTitle(String month) {
+    return 'Publish $month?';
+  }
+
+  @override
+  String get rosterMonthPublishConfirmMessage =>
+      'Every employee will see this month\'s roster. From then on every change to it is reported as a change notice.';
+
+  @override
+  String get rosterMonthUnpublish => 'Take back to draft';
+
+  @override
+  String rosterMonthUnpublishTitle(String month) {
+    return 'Take $month back to draft?';
+  }
+
+  @override
+  String get rosterMonthUnpublishMessage =>
+      'Employees stop seeing this month until it is published again. Say why; the reason is recorded in the audit log.';
+
+  @override
+  String get rosterMonthUnlock => 'Unlock month';
+
+  @override
+  String rosterMonthUnlockTitle(String month) {
+    return 'Unlock $month?';
+  }
+
+  @override
+  String get rosterMonthUnlockMessage =>
+      'The month is published again and stays open after its last day until an admin locks it. Say why; the reason is recorded in the audit log.';
+
+  @override
+  String get rosterMonthLock => 'Lock month';
+
+  @override
+  String rosterMonthLockConfirmTitle(String month) {
+    return 'Lock $month?';
+  }
+
+  @override
+  String get rosterMonthLockConfirmMessage =>
+      'After locking, only an admin can change this month, and always with a reason.';
+
+  @override
+  String rosterMonthChanged(String month, String status) {
+    return '$month is now: $status';
+  }
+
+  @override
+  String get rosterNotPublishedTitle => 'Not published yet';
+
+  @override
+  String rosterNotPublishedDetail(String month) {
+    return 'The roster for $month is still being planned. Your shifts show up here once a planner publishes it.';
+  }
+
+  @override
+  String noticesTooltip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Roster changes: $count unread',
+      one: 'Roster changes: 1 unread',
+      zero: 'Roster changes',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noticesTitle => 'Roster changes';
+
+  @override
+  String get noticesEmpty => 'No unread changes. You are up to date.';
+
+  @override
+  String noticesMoreUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more unread changes are not listed here.',
+      one: '1 more unread change is not listed here.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noticesMarkRead => 'Mark as read';
+
+  @override
+  String get noticesMarkAllRead => 'Mark all as read';
+
+  @override
+  String noticeSource(String source) {
+    String _temp0 = intl.Intl.selectLogic(source, {
+      'manual': 'Edited by a planner',
+      'take_as_plan': 'New plan applied',
+      'absence': 'Absence recorded',
+      'swap': 'Shift swap',
+      'replacement': 'Short-notice replacement',
+      'undo': 'Change undone',
+      'other': 'Changed',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String noticeBy(String who) {
+    return 'by $who';
+  }
+
+  @override
+  String noticeReason(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String noticeChangedAt(String date) {
+    return 'changed $date';
+  }
+
+  @override
+  String noticeDayUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unread roster changes',
+      one: '1 unread roster change',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noticeShowDay => 'Show day';
 }

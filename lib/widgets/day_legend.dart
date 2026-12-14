@@ -49,7 +49,9 @@ class DayLegend extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
                 child: Text(
-                  context.l10n.noShiftsScheduled,
+                  data.unpublishedFor(day)
+                      ? context.l10n.rosterNotPublishedTitle
+                      : context.l10n.noShiftsScheduled,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.outline,
                   ),

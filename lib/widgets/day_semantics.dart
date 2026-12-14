@@ -46,6 +46,9 @@ String daySemanticsLabel(
     working.forEach((what, n) => parts.add('$what: ${l10n.workingCount(n)}'));
     away.forEach((what, n) => parts.add('$what: $n'));
   }
+  if (plans.isEmpty && data.unpublishedFor(day)) {
+    parts.add(l10n.rosterNotPublishedTitle);
+  }
   final holiday = data.holidayOn(day);
   if (holiday != null) parts.add(holiday.name);
   final wish = data.wishForDay(day);
@@ -54,6 +57,8 @@ String daySemanticsLabel(
       l10n.wishFor(data.shiftById(wish.shiftId)?.name ?? l10n.unknownShift),
     );
   }
+  final changes = data.unreadNoticesForDay(day).length;
+  if (changes > 0) parts.add(l10n.noticeDayUnread(changes));
   return parts.join(', ');
 }
 

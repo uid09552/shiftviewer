@@ -771,3 +771,100 @@ class WishSchedule {
 
 DateTime? _parseDateOrNull(Object? raw) =>
     raw is String && raw.isNotEmpty ? DateTime.tryParse(raw) : null;
+
+/// One side of a roster change: what the day held (`RosterEntryView`).
+@immutable
+class RosterEntryView {
+  final String? shiftId;
+  final String? shiftName;
+  final String? workstationId;
+  final String? workstationName;
+
+  /// Set when the day is an absence rather than a shift.
+  final String? absenceType;
+
+  const RosterEntryView({
+    this.shiftId,
+    this.shiftName,
+    this.workstationId,
+    this.workstationName,
+    this.absenceType,
+  });
+
+  static RosterEntryView? fromJsonOrNull(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    String? text(String key) {
+      final v = json[key];
+      return v is String && v.trim().isNotEmpty ? v.trim() : null;
+    }
+
+    return RosterEntryView(
+      shiftId: text('shift_id'),
+      shiftName: text('shift_name'),
+      workstationId: text('workstation_id'),
+      workstationName: text('workstation_name'),
+      absenceType: text('absence_type'),
+    );
+  }
+}
+
+/// A change to a published roster (`GET /roster-change-notices`): who, which
+/// day, what it was and what it is now. Unread until the employee it is about
+/// acknowledges it.
+@immutable
+class RosterChangeNotice {
+  final String id;
+  final String employeeId;
+  final String? employeeName;
+  final DateTime date;
+
+  /// Null when the day had no entry before.
+  final RosterEntryView? before;
+
+  /// Null when the entry was removed.
+  final RosterEntryView? after;
+
+  /// `manual`, `take_as_plan`, `absence`, `swap`, `replacement` or `undo`.
+  final String source;
+  final String? actor;
+  final String? reason;
+  final DateTime createdAt;
+  final DateTime? acknowledgedAt;
+
+  const RosterChangeNotice({
+    required this.id,
+    required this.employeeId,
+    required this.date,
+    required this.source,
+    required this.createdAt,
+    this.employeeName,
+    this.before,
+    this.after,
+    this.actor,
+    this.reason,
+    this.acknowledgedAt,
+  });
+
+  bool get acknowledged => acknowledgedAt != null;
+
+  factory RosterChangeNotice.fromJson(Map<String, dynamic> json) {
+    DateTime? time(Object? raw) =>
+        raw is String && raw.isNotEmpty ? DateTime.tryParse(raw)?.toLocal() : null;
+    String? text(Object? raw) =>
+        raw is String && raw.trim().isNotEmpty ? raw.trim() : null;
+    final day = DateTime.parse(json['date'] as String);
+    return RosterChangeNotice(
+      id: json['id'] as String,
+      employeeId: json['employee_id'] as String,
+      employeeName: text(json['employee_name']),
+      date: DateTime(day.year, day.month, day.day),
+      before: RosterEntryView.fromJsonOrNull(json['before']),
+      after: RosterEntryView.fromJsonOrNull(json['after']),
+      source: json['source'] as String? ?? 'manual',
+      actor: text(json['actor']),
+      reason: text(json['reason']),
+      createdAt: time(json['created_at']) ?? DateTime.now(),
+      acknowledgedAt: time(json['acknowledged_at']),
+    );
+  }
+}

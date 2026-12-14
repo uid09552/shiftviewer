@@ -4,10 +4,11 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n_helpers.dart';
-import '../../models/admin_models.dart';
 import '../../services/admin_api.dart';
 import '../../services/api_client.dart';
 import '../../services/shift_data_controller.dart';
+
+export '../../widgets/roster_month_status.dart' show rosterMonthStatusLabel;
 
 /// Shared plumbing for the management screens: one API wrapper per screen,
 /// uniform loading/error states, confirmations and small form pieces.
@@ -133,14 +134,6 @@ Future<String?> askChangeReason(BuildContext context) {
     ),
   ).whenComplete(controller.dispose);
 }
-
-/// Display name of a roster month's lifecycle state.
-String rosterMonthStatusLabel(AppLocalizations l10n, RosterMonthStatus s) =>
-    switch (s) {
-      RosterMonthStatus.draft => l10n.admMonthDraft,
-      RosterMonthStatus.published => l10n.admMonthPublished,
-      RosterMonthStatus.locked => l10n.admMonthLocked,
-    };
 
 void showAdminMessage(BuildContext context, String message) {
   if (!context.mounted) return;

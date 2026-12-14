@@ -189,10 +189,8 @@ class AdminApi {
 
   /// Status of the roster months the backend tracks. Months it does not list
   /// are still drafts.
-  Future<List<RosterMonth>> rosterMonths() async => [
-    for (final row in _list(await client.getJson('/roster-months')))
-      if (row is Map<String, dynamic>) ?RosterMonth.tryParse(row),
-  ];
+  Future<List<RosterMonth>> rosterMonths({DateTime? from, DateTime? to}) =>
+      client.rosterMonths(from: from, to: to);
 
   // ── Shifts ──────────────────────────────────────────────────────────────
 

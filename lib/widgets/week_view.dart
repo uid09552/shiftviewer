@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../l10n/l10n_helpers.dart';
 import '../models/models.dart';
 import '../services/shift_data_controller.dart';
+import 'change_notices.dart';
 import 'day_paint_selection.dart';
 import 'day_semantics.dart';
 
@@ -59,6 +60,7 @@ class WeekView extends StatelessWidget {
     final wish = data.wishForDay(day);
     final wishShift = wish == null ? null : data.shiftById(wish.shiftId);
     final holiday = data.holidayOn(day);
+    final changed = data.unreadNoticesForDay(day).isNotEmpty;
 
     final cell = Padding(
       padding: const EdgeInsets.all(3),
@@ -105,6 +107,8 @@ class WeekView extends StatelessWidget {
                         fontWeight:
                             isToday ? FontWeight.bold : FontWeight.normal,
                       )),
+                  if (changed)
+                    const Center(child: ChangedDayMarker(size: 14)),
                   const SizedBox(height: 6),
                   for (final p in plans)
                     p.isPresent
