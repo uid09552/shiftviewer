@@ -879,5 +879,184 @@
   "scopeNoOwnRecordManager": "Pick an employee from the name at the top, or enter your e-mail on your own employee record to land on your shifts.",
   "wishPlannerSwitchToMine": "Switch to My shifts at the top to plan your shift wishes.",
   "wishWindowLocked": "outside the wish window",
-  "rosterCellEmpty": "nothing planned"
+  "rosterCellEmpty": "nothing planned",
+  "monthStatusDueInDays": "{count, plural, =0{publish due today} =1{publish due in 1 day} other{publish due in {count} days}}",
+  "@monthStatusDueInDays": {
+    "description": "Warning on a draft month whose publish deadline (publish_lead_days before its start) is near.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "monthStatusDuePassed": "publish was due on {date}",
+  "@monthStatusDuePassed": {
+    "description": "Warning on a draft month whose publish-by date has passed but which has not started.",
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "monthStatusOverdue": "publishing overdue",
+  "@monthStatusOverdue": {
+    "description": "Warning on a draft month that has started without being published."
+  },
+  "rosterMonthChipLabel": "{month}: {status}",
+  "@rosterMonthChipLabel": {
+    "description": "Status chip when the visible range spans two months.",
+    "placeholders": {
+      "month": { "type": "String" },
+      "status": { "type": "String" }
+    }
+  },
+  "rosterMonthSemantics": "Roster status for {month}: {status}. Show details",
+  "@rosterMonthSemantics": {
+    "description": "Screen-reader label of the roster month status chip.",
+    "placeholders": {
+      "month": { "type": "String" },
+      "status": { "type": "String" }
+    }
+  },
+  "rosterMonthTitle": "Roster for {month}",
+  "@rosterMonthTitle": {
+    "description": "Title of the roster month status sheet.",
+    "placeholders": {
+      "month": { "type": "String" }
+    }
+  },
+  "rosterMonthDraftDetail": "Planners are still working on this month. Employees see it once it is published.",
+  "rosterMonthPublishedDetail": "Everyone can see this month. Every change to it is reported to the employees it affects.",
+  "rosterMonthLockedDetail": "This month is locked. Only an admin may change it, and always with a reason.",
+  "rosterMonthReopened": "Reopened by an admin: it stays published after its last day until an admin locks it again.",
+  "rosterMonthPublishedOn": "Published on {date}",
+  "@rosterMonthPublishedOn": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "rosterMonthPublishedOnBy": "Published on {date} by {who}",
+  "@rosterMonthPublishedOnBy": {
+    "placeholders": {
+      "date": { "type": "String" },
+      "who": { "type": "String" }
+    }
+  },
+  "rosterMonthLockedOn": "Locked on {date}",
+  "@rosterMonthLockedOn": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "rosterMonthLockedOnBy": "Locked on {date} by {who}",
+  "@rosterMonthLockedOnBy": {
+    "placeholders": {
+      "date": { "type": "String" },
+      "who": { "type": "String" }
+    }
+  },
+  "rosterMonthPublishBy": "Publish by {date}",
+  "@rosterMonthPublishBy": {
+    "description": "The date a draft month should be published by.",
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "rosterMonthPublish": "Publish month",
+  "rosterMonthPublishConfirmTitle": "Publish {month}?",
+  "@rosterMonthPublishConfirmTitle": {
+    "placeholders": {
+      "month": { "type": "String" }
+    }
+  },
+  "rosterMonthPublishConfirmMessage": "Every employee will see this month's roster. From then on every change to it is reported as a change notice.",
+  "rosterMonthUnpublish": "Take back to draft",
+  "rosterMonthUnpublishTitle": "Take {month} back to draft?",
+  "@rosterMonthUnpublishTitle": {
+    "placeholders": {
+      "month": { "type": "String" }
+    }
+  },
+  "rosterMonthUnpublishMessage": "Employees stop seeing this month until it is published again. Say why; the reason is recorded in the audit log.",
+  "rosterMonthUnlock": "Unlock month",
+  "rosterMonthUnlockTitle": "Unlock {month}?",
+  "@rosterMonthUnlockTitle": {
+    "placeholders": {
+      "month": { "type": "String" }
+    }
+  },
+  "rosterMonthUnlockMessage": "The month is published again and stays open after its last day until an admin locks it. Say why; the reason is recorded in the audit log.",
+  "rosterMonthLock": "Lock month",
+  "rosterMonthLockConfirmTitle": "Lock {month}?",
+  "@rosterMonthLockConfirmTitle": {
+    "placeholders": {
+      "month": { "type": "String" }
+    }
+  },
+  "rosterMonthLockConfirmMessage": "After locking, only an admin can change this month, and always with a reason.",
+  "rosterMonthChanged": "{month} is now: {status}",
+  "@rosterMonthChanged": {
+    "description": "Confirmation after a month status change.",
+    "placeholders": {
+      "month": { "type": "String" },
+      "status": { "type": "String" }
+    }
+  },
+  "rosterNotPublishedTitle": "Not published yet",
+  "@rosterNotPublishedTitle": {
+    "description": "Empty state for a viewer looking at a draft month: they receive no entries until it is published."
+  },
+  "rosterNotPublishedDetail": "The roster for {month} is still being planned. Your shifts show up here once a planner publishes it.",
+  "@rosterNotPublishedDetail": {
+    "placeholders": {
+      "month": { "type": "String" }
+    }
+  },
+  "noticesTooltip": "{count, plural, =0{Roster changes} =1{Roster changes: 1 unread} other{Roster changes: {count} unread}}",
+  "@noticesTooltip": {
+    "description": "Tooltip and screen-reader label of the change notice bell.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "noticesTitle": "Roster changes",
+  "noticesEmpty": "No unread changes. You are up to date.",
+  "noticesMoreUnread": "{count, plural, =1{1 more unread change is not listed here.} other{{count} more unread changes are not listed here.}}",
+  "@noticesMoreUnread": {
+    "description": "The server counts more unread notices than the list shows.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "noticesMarkRead": "Mark as read",
+  "noticesMarkAllRead": "Mark all as read",
+  "noticeSource": "{source, select, manual{Edited by a planner} take_as_plan{New plan applied} absence{Absence recorded} swap{Shift swap} replacement{Short-notice replacement} undo{Change undone} other{Changed}}",
+  "@noticeSource": {
+    "description": "Why a roster day changed (the notice source).",
+    "placeholders": {
+      "source": { "type": "String" }
+    }
+  },
+  "noticeBy": "by {who}",
+  "@noticeBy": {
+    "placeholders": {
+      "who": { "type": "String" }
+    }
+  },
+  "noticeReason": "Reason: {reason}",
+  "@noticeReason": {
+    "placeholders": {
+      "reason": { "type": "String" }
+    }
+  },
+  "noticeChangedAt": "changed {date}",
+  "@noticeChangedAt": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "noticeDayUnread": "{count, plural, =1{1 unread roster change} other{{count} unread roster changes}}",
+  "@noticeDayUnread": {
+    "description": "Part of a calendar day's spoken label when the day has unacknowledged changes.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "noticeShowDay": "Show day"
 }

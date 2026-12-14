@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../services/shift_data_controller.dart';
+import 'change_notices.dart';
 import 'day_paint_selection.dart';
 import 'day_semantics.dart';
 import 'weekday_header.dart';
@@ -199,6 +200,7 @@ class MonthView extends StatelessWidget {
                       colors: colors,
                       wishColor: wishColor,
                       absenceIcon: absent ? absenceIcon(absence) : null,
+                      changed: data.unreadNoticesForDay(day).isNotEmpty,
                     ),
                   ],
                 ),
@@ -224,11 +226,22 @@ class _MarkerDots extends StatelessWidget {
   /// The kind of absence on the day, or null when nobody in scope is away.
   final IconData? absenceIcon;
 
-  const _MarkerDots({required this.colors, this.wishColor, this.absenceIcon});
+  /// The day has roster changes the user has not acknowledged yet.
+  final bool changed;
+
+  const _MarkerDots({
+    required this.colors,
+    this.wishColor,
+    this.absenceIcon,
+    this.changed = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    if (colors.isEmpty && wishColor == null && absenceIcon == null) {
+    if (colors.isEmpty &&
+        wishColor == null &&
+        absenceIcon == null &&
+        !changed) {
       return const SizedBox(height: 8);
     }
     final shown = colors.take(4).toList();
@@ -250,6 +263,11 @@ class _MarkerDots extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(left: 1),
             child: Icon(Icons.star_rounded, size: 9, color: wishColor),
+          ),
+        if (changed)
+          const Padding(
+            padding: EdgeInsets.only(left: 1),
+            child: ChangedDayMarker(),
           ),
       ],
     );

@@ -206,6 +206,8 @@ class DayDetailSummary extends StatelessWidget {
 
     // Nothing rostered at all for this employee on this day.
     if (plans.isEmpty) {
+      // A viewer gets no entries for a draft month: not "off", just unknown.
+      final unpublished = data.unpublishedFor(day);
       return _heroShell(
         context,
         color: theme.colorScheme.outline,
@@ -225,14 +227,18 @@ class DayDetailSummary extends StatelessWidget {
         child: Row(
           children: [
             Icon(
-              Icons.bedtime_outlined,
+              unpublished
+                  ? Icons.hourglass_empty_rounded
+                  : Icons.bedtime_outlined,
               size: 28,
               color: theme.colorScheme.outline,
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                context.l10n.offNoShift,
+                unpublished
+                    ? context.l10n.rosterNotPublishedTitle
+                    : context.l10n.offNoShift,
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: theme.colorScheme.outline,
@@ -476,7 +482,12 @@ class _DayShiftListState extends State<DayShiftList> {
           children: [
             SizedBox(
               height: constraints.maxHeight.isFinite ? constraints.maxHeight : 200,
-              child: _centeredHint(theme, context.l10n.noShiftsScheduled),
+              child: _centeredHint(
+                theme,
+                data.unpublishedFor(day)
+                    ? context.l10n.rosterNotPublishedTitle
+                    : context.l10n.noShiftsScheduled,
+              ),
             ),
           ],
         ),

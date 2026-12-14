@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../models/admin_models.dart';
 import '../models/models.dart';
 import 'api_client.dart';
 import 'app_settings.dart';
@@ -103,6 +104,21 @@ class WishBatchResult {
   });
 }
 
+/// What can be done to a roster month's lifecycle (`/roster-months/{m}/…`).
+enum RosterMonthAction {
+  /// Draft → published (planner, admin).
+  publish,
+
+  /// Published → draft (admin, with a reason).
+  unpublish,
+
+  /// Locked → published again (admin, with a reason).
+  unlock,
+
+  /// Published and ended → locked (admin).
+  lock,
+}
+
 /// Loads shifts, employees, workstations and confirmed shift plans for a
 /// visible date range and exposes them to the calendar/detail UI.
 ///
@@ -163,6 +179,16 @@ class ShiftDataController extends ChangeNotifier {
   HolidayCalendar _holidays = HolidayCalendar.none;
   String? _selectedEmployeeId;
 
+  /// Roster month status by `YYYY-MM`, for the months the loaded range
+  /// touches. Empty until read, or on a backend without the lifecycle.
+  Map<String, RosterMonth> _rosterMonths = {};
+
+  /// The caller's unacknowledged roster change notices and their count.
+  List<RosterChangeNotice> _unreadNotices = const [];
+  int _unreadNoticeCount = 0;
+  bool _noticesAvailable = false;
+  int _noticeGeneration = 0;
+
   /// The range the loaded plans and wishes cover, so the insight sheets can
   /// say what their per-employee totals are counted over.
   DateTime? _loadedFrom;
@@ -213,6 +239,40 @@ class ShiftDataController extends ChangeNotifier {
   /// The holiday on [day], or null on an ordinary day. A holiday runs on its
   /// shifts' Sunday times and counts as a weekend day for the planner.
   Holiday? holidayOn(DateTime day) => _holidays.byDate[dateKey(day)];
+
+  /// The lifecycle status of [day]'s month, or null when unknown (not
+  /// loaded, or a backend without `/roster-months`).
+  RosterMonth? rosterMonthFor(DateTime day) =>
+      _rosterMonths[RosterMonth.monthKey(day.year, day.month)];
+
+  /// Whether [day] shows no roster to this user only because its month is
+  /// not published yet: a `shift-viewer` receives entries of published and
+  /// locked months only, so a draft month reads as "nobody is scheduled".
+  bool unpublishedFor(DateTime day) =>
+      _scopeLocked &&
+      rosterMonthFor(day)?.status == RosterMonthStatus.draft;
+
+  /// The caller's unread roster change notices, newest first.
+  List<RosterChangeNotice> get unreadNotices => List.unmodifiable(_unreadNotices);
+
+  /// How many change notices about the caller are unacknowledged.
+  int get unreadNoticeCount => _unreadNoticeCount;
+
+  /// Whether the backend answered the change-notice endpoints at all; the
+  /// bell stays hidden on one without them.
+  bool get noticesAvailable => _noticesAvailable;
+
+  /// Unread notices on [day] for the employee in scope (everyone in scope:
+  /// all of the caller's), which the calendars mark until acknowledged.
+  List<RosterChangeNotice> unreadNoticesForDay(DateTime day) {
+    final key = dateKey(day);
+    final employeeId = _selectedEmployeeId;
+    return [
+      for (final n in _unreadNotices)
+        if (n.date == key && (employeeId == null || n.employeeId == employeeId))
+          n,
+    ];
+  }
 
   String? get selectedEmployeeId => _selectedEmployeeId;
   Employee? get selectedEmployee => _employeesById[_selectedEmployeeId];
@@ -331,6 +391,10 @@ class ShiftDataController extends ChangeNotifier {
     _scopeLocked = false;
     _scopeKey = null;
     _selectedEmployeeId = null;
+    _noticeGeneration++;
+    _unreadNotices = const [];
+    _unreadNoticeCount = 0;
+    _noticesAvailable = false;
   }
 
   /// All confirmed plans on [day], across every employee.
@@ -584,6 +648,7 @@ class ShiftDataController extends ChangeNotifier {
         _loadWishSettings(client),
         _loadHolidays(client, from, to),
         _loadSelf(client),
+        _loadRosterMonths(client, from, to),
       ]);
       final shifts = results[0] as List<Shift>;
       final employees = results[1] as List<Employee>;
@@ -593,6 +658,10 @@ class ShiftDataController extends ChangeNotifier {
       if (generation != _refreshGeneration) return;
       _wishSettings = results[5] as WishSettings;
       _holidays = results[6] as HolidayCalendar;
+      final months = results[8] as List<RosterMonth>?;
+      if (months != null) {
+        _rosterMonths = {for (final m in months) m.key: m};
+      }
 
       _shiftsById = {for (final s in shifts) s.id: s};
       _employees = employees..sort((a, b) => a.name.compareTo(b.name));
@@ -674,6 +743,149 @@ class ShiftDataController extends ChangeNotifier {
     } catch (e) {
       debugPrint('[data] holidays unavailable: $e');
       return _holidays;
+    }
+  }
+
+  /// Reads the status of the months `[from, to]` touches. Null when the
+  /// endpoint is unavailable: the calendar loads regardless, without a status.
+  Future<List<RosterMonth>?> _loadRosterMonths(
+    ShiftApiClient client,
+    DateTime from,
+    DateTime to,
+  ) async {
+    try {
+      return await client.rosterMonths(from: from, to: to);
+    } catch (e) {
+      debugPrint('[data] roster months unavailable: $e');
+      return null;
+    }
+  }
+
+  /// Moves [month] along its lifecycle. [reason] is required for
+  /// [RosterMonthAction.unpublish] and [RosterMonthAction.unlock] (sent as
+  /// `X-Change-Reason`). Returns null on success, else what went wrong; the
+  /// server decides who may, the app only hides what it would refuse.
+  Future<DataFailure?> changeRosterMonth(
+    RosterMonth month,
+    RosterMonthAction action, {
+    String? reason,
+  }) async {
+    if (!_settings.isConfigured) {
+      return const DataFailure(FailureReason.notConfigured);
+    }
+    final client = _client();
+    try {
+      final updated = await switch (action) {
+        RosterMonthAction.publish =>
+          client.publishRosterMonth(month.year, month.month),
+        RosterMonthAction.unpublish => client.unpublishRosterMonth(
+            month.year, month.month, reason: reason ?? ''),
+        RosterMonthAction.unlock => client.unlockRosterMonth(
+            month.year, month.month, reason: reason ?? ''),
+        RosterMonthAction.lock =>
+          client.lockRosterMonth(month.year, month.month),
+      };
+      if (updated != null) {
+        _rosterMonths = {..._rosterMonths, updated.key: updated};
+      } else {
+        final reread = await _loadRosterMonths(
+            client, month.firstDay, month.firstDay);
+        if (reread != null) {
+          _rosterMonths = {
+            ..._rosterMonths,
+            for (final m in reread) m.key: m,
+          };
+        }
+      }
+      notifyListeners();
+      return null;
+    } catch (e) {
+      return DataFailure.from(e);
+    } finally {
+      client.close();
+    }
+  }
+
+  /// Reloads the caller's unread change notices and their count. Needs the
+  /// scope to have settled: a planner's list is narrowed to their own
+  /// employee, since nobody acknowledges on another's behalf. Failures leave
+  /// the last known state; a backend without the endpoints hides the bell.
+  Future<void> refreshNotices() async {
+    if (!_settings.isConfigured || !_scopeSettled) return;
+    final generation = ++_noticeGeneration;
+    final client = _client();
+    try {
+      // A viewer is matched by e-mail on the server; anyone else asks for
+      // their own employee, or has no notices to read.
+      final ownId = _ownEmployeeId;
+      final listable = _scopeLocked || ownId != null;
+      final results = await Future.wait<Object?>([
+        _orNull(() => client.unreadRosterChangeNoticeCount()),
+        listable
+            ? _orNull(() => client.rosterChangeNotices(
+                  employeeId: _scopeLocked ? null : ownId,
+                  acknowledged: false,
+                ))
+            : Future.value(const <RosterChangeNotice>[]),
+      ]);
+      if (generation != _noticeGeneration) return;
+      final count = results[0] as int?;
+      final list = results[1] as List<RosterChangeNotice>?;
+      if (count == null && (list == null || !listable)) return;
+      _noticesAvailable = true;
+      if (list != null) {
+        _unreadNotices = [
+          for (final n in list)
+            if (!n.acknowledged) n,
+        ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      }
+      _unreadNoticeCount = count ?? _unreadNotices.length;
+      notifyListeners();
+    } finally {
+      client.close();
+    }
+  }
+
+  /// Acknowledges the caller's notices [ids], or every unread one when null.
+  /// Returns null on success, else what went wrong.
+  Future<DataFailure?> acknowledgeNotices([List<String>? ids]) async {
+    if (!_settings.isConfigured) {
+      return const DataFailure(FailureReason.notConfigured);
+    }
+    if (ids != null && ids.isEmpty) return null;
+    final client = _client();
+    try {
+      final done = await client.acknowledgeRosterChangeNotices(ids: ids);
+      _noticeGeneration++;
+      if (ids == null) {
+        _unreadNotices = const [];
+        _unreadNoticeCount = 0;
+      } else {
+        final gone = ids.toSet();
+        final before = _unreadNotices.length;
+        _unreadNotices = [
+          for (final n in _unreadNotices)
+            if (!gone.contains(n.id)) n,
+        ];
+        final removed = before - _unreadNotices.length;
+        final left = _unreadNoticeCount - (done > 0 ? done : removed);
+        _unreadNoticeCount = left < 0 ? 0 : left;
+      }
+      notifyListeners();
+      return null;
+    } catch (e) {
+      return DataFailure.from(e);
+    } finally {
+      client.close();
+    }
+  }
+
+  static Future<T?> _orNull<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } catch (e) {
+      debugPrint('[data] change notices unavailable: $e');
+      return null;
     }
   }
 

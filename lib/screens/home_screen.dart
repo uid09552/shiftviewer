@@ -12,11 +12,13 @@ import '../services/auth_service.dart';
 import '../services/iso_week.dart';
 import '../services/shift_data_controller.dart';
 import '../widgets/calendar_export_sheet.dart';
+import '../widgets/change_notices.dart';
 import '../widgets/day_detail.dart';
 import '../widgets/day_legend.dart';
 import '../widgets/employee_scope_sheet.dart';
 import '../widgets/month_view.dart';
 import '../widgets/resizable_pane.dart';
+import '../widgets/roster_month_status.dart';
 import '../widgets/shift_wish_sheet.dart';
 import '../widgets/week_view.dart';
 import '../widgets/wish_planner_view.dart';
@@ -154,16 +156,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     data.updateTokenProvider(context.read<AuthController>().validAccessToken);
     final range = _visibleRange();
     await data.refresh(range.$1, range.$2);
-    if (mounted) _settleScope();
+    if (!mounted) return;
+    await _settleScope();
+    // Notices need the scope: a planner reads only their own.
+    if (mounted) await data.refreshNotices();
   }
 
   /// Once employees are loaded, works out whose roster to show — the choice
   /// remembered for this user, else their own employee record (`/self`, else
   /// an e-mail match) — and, for a viewer, locks the scope to themself.
   /// Runs once per session; the user can change the choice afterwards.
-  void _settleScope() {
+  Future<void> _settleScope() {
     final auth = context.read<AuthController>();
-    context.read<ShiftDataController>().settleScope(
+    return context.read<ShiftDataController>().settleScope(
           email: auth.userEmail,
           subject: auth.userSubject,
           tokenRoles: auth.roles,
@@ -191,6 +196,44 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           dateKey(gridStart.add(const Duration(days: 41)))
         );
     }
+  }
+
+  /// The months the active view shows (padding days of the month grid left
+  /// out): one, or two for a week across a month boundary.
+  List<DateTime> _visibleMonths() {
+    switch (_view) {
+      case HomeView.day:
+        return [DateTime(_selectedDay.year, _selectedDay.month)];
+      case HomeView.week:
+        final start = _anchor.subtract(Duration(days: _anchor.weekday - 1));
+        final end = start.add(const Duration(days: 6));
+        return {
+          DateTime(start.year, start.month),
+          DateTime(end.year, end.month),
+        }.toList();
+      case HomeView.month:
+      case HomeView.wishes:
+        return [DateTime(_anchor.year, _anchor.month)];
+    }
+  }
+
+  /// The caller's `shift-*` roles: `/self`'s when the server gave them, else
+  /// the token's.
+  Set<String> _roles(ShiftDataController data) {
+    final fromSelf = data.self?.roles ?? const <String>{};
+    return fromSelf.isNotEmpty
+        ? fromSelf
+        : context.read<AuthController>().roles;
+  }
+
+  /// Opens a day from elsewhere (a change notice) in the day view.
+  void _openDay(DateTime day) {
+    setState(() {
+      _selectedDay = dateKey(day);
+      _anchor = _selectedDay;
+      _view = HomeView.day;
+    });
+    _maybeRefresh();
   }
 
   /// Moves the visible range one step forward or back, by whatever unit the
@@ -326,6 +369,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         title: _employeeSelector(context, data),
         titleSpacing: 0,
         actions: [
+          ChangeNoticesBell(data: data, onOpenDay: _openDay),
           IconButton(
             tooltip: l10n.today,
             icon: const Icon(Icons.today),
@@ -398,6 +442,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           _toolbar(context),
           if (data.loading) const LinearProgressIndicator(minHeight: 2),
           if (data.error != null) _errorBanner(context, data.error!),
+          if (_view != HomeView.wishes)
+            for (final m in _visibleMonths())
+              if (data.unpublishedFor(m)) UnpublishedMonthNotice(month: m),
           if (data.noOwnRecord && !_noRecordHintDismissed)
             NoOwnRecordHint(
               account: context.read<AuthController>().userEmail,
@@ -699,6 +746,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           color: Theme.of(context).colorScheme.outline,
                         ),
                   ),
+                _monthStatusChips(context),
               ],
             ),
           ),
@@ -707,6 +755,43 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             icon: const Icon(Icons.chevron_right),
             onPressed: () => _step(1),
           ),
+        ],
+      ),
+    );
+  }
+
+  /// The roster status of the visible month(s), when the backend reports
+  /// it. Planners also see the publish deadline, and every chip opens the
+  /// month's sheet with the actions the role allows.
+  Widget _monthStatusChips(BuildContext context) {
+    final data = context.watch<ShiftDataController>();
+    final months = [
+      for (final m in _visibleMonths()) ?data.rosterMonthFor(m),
+    ];
+    if (months.isEmpty) return const SizedBox.shrink();
+    final roles = _roles(data);
+    final isAdmin = roles.contains('shift-admin');
+    final canPublish = isAdmin || roles.contains('shift-planner');
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 6,
+        runSpacing: 4,
+        children: [
+          for (final m in months)
+            RosterMonthChip(
+              month: m,
+              showMonthName: months.length > 1,
+              showDeadline: canPublish,
+              onTap: () => showRosterMonthSheet(
+                context,
+                data: data,
+                month: m,
+                canPublish: canPublish,
+                isAdmin: isAdmin,
+              ),
+            ),
         ],
       ),
     );

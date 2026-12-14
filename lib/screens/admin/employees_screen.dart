@@ -437,7 +437,7 @@ class _EmployeeEditScreenState extends State<EmployeeEditScreen>
       context: context,
       builder: (_) => const _LeaveDialog(),
     );
-    if (result == null) return;
+    if (result == null || !mounted) return;
     final (kind, range) = result;
     final id = _employee!.id;
     setState(() => _loading = true);
@@ -468,7 +468,7 @@ class _EmployeeEditScreenState extends State<EmployeeEditScreen>
         formatRange(context, g.start, g.end),
       ),
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
     setState(() => _loading = true);
     final reasons = ChangeReasonPrompt(context);
     try {

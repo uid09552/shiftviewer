@@ -36,6 +36,15 @@ nothing here is a separate source of truth.
 - Screen-reader friendly calendars: every day and roster cell is read out as
   date, shift, workstation, absence and wish, absences and wishes carry an
   icon as well as a colour, and the layouts hold up at 200 % text size.
+- The roster status of the month you are looking at — draft, published or
+  locked — as a badge under the title. A `shift-viewer` only receives
+  published months, so a draft month says **Not published yet** instead of
+  pretending nobody is scheduled.
+- Roster change notices: a bell with the number of unread changes to your
+  published roster, listed as e.g. "Tue 24 Nov: Early → Late (ICU)" with who
+  changed it and why. Changed days are marked in the month and week views
+  (icon and spoken label) until you mark the change as read, one at a time
+  or all at once.
 - Public holidays marked on the calendar (a holiday runs on Sunday times and
   counts as a weekend day for planning).
 - Place, withdraw, and browse shift wishes inside the tenant's open window,
@@ -47,6 +56,10 @@ nothing here is a separate source of truth.
 - English and German, switchable in-app without a restart.
 
 **For planners and admins** (role-gated, mirrors the backend's own checks)
+- Roster month lifecycle from the status badge: planners publish a draft
+  month and see when publishing is due (`publish_lead_days`) or overdue;
+  admins take a month back to draft, unlock a locked one (both with a
+  required reason) or lock a published month that has ended.
 - Roster editing, rotation patterns (apply/preview/clear), and the constraint
   solver's optimizer runs and proposed plans.
 - Fairness, audit log, and per-employee personal limits (max nights/weekends

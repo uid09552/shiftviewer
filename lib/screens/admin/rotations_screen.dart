@@ -447,7 +447,7 @@ class _ApplyRotationScreenState extends State<ApplyRotationScreen>
       message: l10n.admClearFixedMessage(_ids.length),
       confirmLabel: l10n.admRemove,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
     setState(() => _busy = true);
     try {
       final n = await ChangeReasonPrompt(context).run(

@@ -785,16 +785,72 @@ class BackendInfo {
 /// takes changes from admins only, and always with a reason.
 enum RosterMonthStatus { draft, published, locked }
 
+/// How a draft month stands against its publish deadline
+/// (`publish_lead_days` before its first day).
+enum RosterMonthDeadline {
+  /// Starts within the lead time and should be published now.
+  due,
+
+  /// Has started and still is not published.
+  overdue,
+}
+
+/// One `GET /roster-months` row: a month's status and publish deadline.
 class RosterMonth {
   final int year;
   final int month;
   final RosterMonthStatus status;
 
+  /// Unlocked by an admin: stays published after its last day.
+  final bool reopened;
+
+  /// First day − `publish_lead_days`; null when the server did not say.
+  final DateTime? publishBy;
+
+  /// Set only for a draft month that is due or overdue.
+  final RosterMonthDeadline? deadline;
+  final DateTime? publishedAt;
+  final String? publishedBy;
+  final DateTime? lockedAt;
+  final String? lockedBy;
+
   const RosterMonth({
     required this.year,
     required this.month,
     required this.status,
+    this.reopened = false,
+    this.publishBy,
+    this.deadline,
+    this.publishedAt,
+    this.publishedBy,
+    this.lockedAt,
+    this.lockedBy,
   });
+
+  /// The `YYYY-MM` the endpoints take as `{month}`.
+  String get key => monthKey(year, month);
+
+  static String monthKey(int year, int month) =>
+      '${year.toString().padLeft(4, '0')}-${month.toString().padLeft(2, '0')}';
+
+  DateTime get firstDay => DateTime(year, month, 1);
+  DateTime get lastDay => DateTime(year, month + 1, 0);
+
+  /// Whether [day] falls in this month.
+  bool contains(DateTime day) => day.year == year && day.month == month;
+
+  /// The month's last day lies before [today].
+  bool hasEnded(DateTime today) =>
+      DateTime(today.year, today.month, today.day).isAfter(lastDay);
+
+  /// Whole days from [today] to [publishBy]; negative once it has passed,
+  /// null when there is no deadline date.
+  int? daysUntilPublishBy(DateTime today) {
+    final by = publishBy;
+    if (by == null) return null;
+    final from = DateTime.utc(today.year, today.month, today.day);
+    return DateTime.utc(by.year, by.month, by.day).difference(from).inDays;
+  }
 
   /// Reads one `GET /roster-months` row. The month is `month: "2026-06"` or
   /// `year` + `month` as numbers; a row that does not parse yields null.
@@ -812,12 +868,30 @@ class RosterMonth {
       month = m.toInt();
       year = (json['year'] as num?)?.toInt();
     }
-    if (year == null || month == null) return null;
+    if (year == null || month == null || month < 1 || month > 12) return null;
     final status = switch ('${json['status']}'.toLowerCase()) {
       'published' => RosterMonthStatus.published,
       'locked' => RosterMonthStatus.locked,
       _ => RosterMonthStatus.draft,
     };
-    return RosterMonth(year: year, month: month, status: status);
+    final deadline = switch (json['deadline']) {
+      'due' => RosterMonthDeadline.due,
+      'overdue' => RosterMonthDeadline.overdue,
+      _ => null,
+    };
+    String? text(Object? raw) =>
+        raw is String && raw.trim().isNotEmpty ? raw.trim() : null;
+    return RosterMonth(
+      year: year,
+      month: month,
+      status: status,
+      reopened: json['reopened'] == true,
+      publishBy: _date(json['publish_by']),
+      deadline: status == RosterMonthStatus.draft ? deadline : null,
+      publishedAt: _date(json['published_at'])?.toLocal(),
+      publishedBy: text(json['published_by']),
+      lockedAt: _date(json['locked_at'])?.toLocal(),
+      lockedBy: text(json['locked_by']),
+    );
   }
 }

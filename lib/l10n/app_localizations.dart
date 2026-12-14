@@ -3498,6 +3498,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'nothing planned'**
   String get rosterCellEmpty;
+
+  /// Warning on a draft month whose publish deadline (publish_lead_days before its start) is near.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{publish due today} =1{publish due in 1 day} other{publish due in {count} days}}'**
+  String monthStatusDueInDays(int count);
+
+  /// Warning on a draft month whose publish-by date has passed but which has not started.
+  ///
+  /// In en, this message translates to:
+  /// **'publish was due on {date}'**
+  String monthStatusDuePassed(String date);
+
+  /// Warning on a draft month that has started without being published.
+  ///
+  /// In en, this message translates to:
+  /// **'publishing overdue'**
+  String get monthStatusOverdue;
+
+  /// Status chip when the visible range spans two months.
+  ///
+  /// In en, this message translates to:
+  /// **'{month}: {status}'**
+  String rosterMonthChipLabel(String month, String status);
+
+  /// Screen-reader label of the roster month status chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Roster status for {month}: {status}. Show details'**
+  String rosterMonthSemantics(String month, String status);
+
+  /// Title of the roster month status sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Roster for {month}'**
+  String rosterMonthTitle(String month);
+
+  /// No description provided for @rosterMonthDraftDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Planners are still working on this month. Employees see it once it is published.'**
+  String get rosterMonthDraftDetail;
+
+  /// No description provided for @rosterMonthPublishedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone can see this month. Every change to it is reported to the employees it affects.'**
+  String get rosterMonthPublishedDetail;
+
+  /// No description provided for @rosterMonthLockedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'This month is locked. Only an admin may change it, and always with a reason.'**
+  String get rosterMonthLockedDetail;
+
+  /// No description provided for @rosterMonthReopened.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopened by an admin: it stays published after its last day until an admin locks it again.'**
+  String get rosterMonthReopened;
+
+  /// No description provided for @rosterMonthPublishedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Published on {date}'**
+  String rosterMonthPublishedOn(String date);
+
+  /// No description provided for @rosterMonthPublishedOnBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Published on {date} by {who}'**
+  String rosterMonthPublishedOnBy(String date, String who);
+
+  /// No description provided for @rosterMonthLockedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked on {date}'**
+  String rosterMonthLockedOn(String date);
+
+  /// No description provided for @rosterMonthLockedOnBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked on {date} by {who}'**
+  String rosterMonthLockedOnBy(String date, String who);
+
+  /// The date a draft month should be published by.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish by {date}'**
+  String rosterMonthPublishBy(String date);
+
+  /// No description provided for @rosterMonthPublish.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish month'**
+  String get rosterMonthPublish;
+
+  /// No description provided for @rosterMonthPublishConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish {month}?'**
+  String rosterMonthPublishConfirmTitle(String month);
+
+  /// No description provided for @rosterMonthPublishConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Every employee will see this month\'s roster. From then on every change to it is reported as a change notice.'**
+  String get rosterMonthPublishConfirmMessage;
+
+  /// No description provided for @rosterMonthUnpublish.
+  ///
+  /// In en, this message translates to:
+  /// **'Take back to draft'**
+  String get rosterMonthUnpublish;
+
+  /// No description provided for @rosterMonthUnpublishTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {month} back to draft?'**
+  String rosterMonthUnpublishTitle(String month);
+
+  /// No description provided for @rosterMonthUnpublishMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Employees stop seeing this month until it is published again. Say why; the reason is recorded in the audit log.'**
+  String get rosterMonthUnpublishMessage;
+
+  /// No description provided for @rosterMonthUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock month'**
+  String get rosterMonthUnlock;
+
+  /// No description provided for @rosterMonthUnlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock {month}?'**
+  String rosterMonthUnlockTitle(String month);
+
+  /// No description provided for @rosterMonthUnlockMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The month is published again and stays open after its last day until an admin locks it. Say why; the reason is recorded in the audit log.'**
+  String get rosterMonthUnlockMessage;
+
+  /// No description provided for @rosterMonthLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock month'**
+  String get rosterMonthLock;
+
+  /// No description provided for @rosterMonthLockConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock {month}?'**
+  String rosterMonthLockConfirmTitle(String month);
+
+  /// No description provided for @rosterMonthLockConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'After locking, only an admin can change this month, and always with a reason.'**
+  String get rosterMonthLockConfirmMessage;
+
+  /// Confirmation after a month status change.
+  ///
+  /// In en, this message translates to:
+  /// **'{month} is now: {status}'**
+  String rosterMonthChanged(String month, String status);
+
+  /// Empty state for a viewer looking at a draft month: they receive no entries until it is published.
+  ///
+  /// In en, this message translates to:
+  /// **'Not published yet'**
+  String get rosterNotPublishedTitle;
+
+  /// No description provided for @rosterNotPublishedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'The roster for {month} is still being planned. Your shifts show up here once a planner publishes it.'**
+  String rosterNotPublishedDetail(String month);
+
+  /// Tooltip and screen-reader label of the change notice bell.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Roster changes} =1{Roster changes: 1 unread} other{Roster changes: {count} unread}}'**
+  String noticesTooltip(int count);
+
+  /// No description provided for @noticesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Roster changes'**
+  String get noticesTitle;
+
+  /// No description provided for @noticesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No unread changes. You are up to date.'**
+  String get noticesEmpty;
+
+  /// The server counts more unread notices than the list shows.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more unread change is not listed here.} other{{count} more unread changes are not listed here.}}'**
+  String noticesMoreUnread(int count);
+
+  /// No description provided for @noticesMarkRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as read'**
+  String get noticesMarkRead;
+
+  /// No description provided for @noticesMarkAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get noticesMarkAllRead;
+
+  /// Why a roster day changed (the notice source).
+  ///
+  /// In en, this message translates to:
+  /// **'{source, select, manual{Edited by a planner} take_as_plan{New plan applied} absence{Absence recorded} swap{Shift swap} replacement{Short-notice replacement} undo{Change undone} other{Changed}}'**
+  String noticeSource(String source);
+
+  /// No description provided for @noticeBy.
+  ///
+  /// In en, this message translates to:
+  /// **'by {who}'**
+  String noticeBy(String who);
+
+  /// No description provided for @noticeReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String noticeReason(String reason);
+
+  /// No description provided for @noticeChangedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'changed {date}'**
+  String noticeChangedAt(String date);
+
+  /// Part of a calendar day's spoken label when the day has unacknowledged changes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unread roster change} other{{count} unread roster changes}}'**
+  String noticeDayUnread(int count);
+
+  /// No description provided for @noticeShowDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Show day'**
+  String get noticeShowDay;
 }
 
 class _AppLocalizationsDelegate

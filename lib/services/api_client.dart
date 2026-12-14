@@ -434,6 +434,101 @@ class ShiftApiClient {
     return WishSettings.fromJson(data as Map<String, dynamic>);
   }
 
+  // ── Roster lifecycle ────────────────────────────────────────────────────
+
+  /// Status and publish deadline of every month from [from] to [to] (at most
+  /// 36). Any role may read it; a month nobody touched is a draft.
+  Future<List<RosterMonth>> rosterMonths({DateTime? from, DateTime? to}) async {
+    final data = await _get('/roster-months', {
+      if (from != null) 'from': RosterMonth.monthKey(from.year, from.month),
+      if (to != null) 'to': RosterMonth.monthKey(to.year, to.month),
+    });
+    return [
+      for (final row in _asList(data))
+        if (row is Map<String, dynamic>) ?RosterMonth.tryParse(row),
+    ];
+  }
+
+  /// `POST /roster-months/{YYYY-MM}/publish` (planner, admin): a draft month
+  /// becomes visible to every employee. 409 when it is not a draft.
+  Future<RosterMonth?> publishRosterMonth(int year, int month) =>
+      _rosterMonthAction(year, month, 'publish');
+
+  /// Back to draft (admin only; [reason] is required and audited).
+  Future<RosterMonth?> unpublishRosterMonth(
+    int year,
+    int month, {
+    required String reason,
+  }) => _rosterMonthAction(year, month, 'unpublish', reason);
+
+  /// Reopens a locked month (admin only; [reason] is required and audited).
+  Future<RosterMonth?> unlockRosterMonth(
+    int year,
+    int month, {
+    required String reason,
+  }) => _rosterMonthAction(year, month, 'unlock', reason);
+
+  /// Locks a published month that has ended (admin only).
+  Future<RosterMonth?> lockRosterMonth(int year, int month) =>
+      _rosterMonthAction(year, month, 'lock');
+
+  Future<RosterMonth?> _rosterMonthAction(
+    int year,
+    int month,
+    String action, [
+    String? reason,
+  ]) async {
+    final data = await _send(
+      'POST',
+      '/roster-months/${RosterMonth.monthKey(year, month)}/$action',
+      null,
+      null,
+      reason,
+    );
+    return data is Map<String, dynamic> ? RosterMonth.tryParse(data) : null;
+  }
+
+  /// Changes to published rosters, newest first. A `shift-viewer` gets only
+  /// their own ([employeeId] is ignored for them); planners and admins get the
+  /// tenant's unless filtered. [acknowledged] false = only unread ones.
+  Future<List<RosterChangeNotice>> rosterChangeNotices({
+    String? employeeId,
+    DateTime? from,
+    DateTime? to,
+    bool? acknowledged,
+  }) async {
+    final data = await _get('/roster-change-notices', {
+      'employee_id': ?employeeId,
+      if (from != null) 'from_date': _dateFmt.format(from),
+      if (to != null) 'to_date': _dateFmt.format(to),
+      if (acknowledged != null) 'acknowledged': '$acknowledged',
+    });
+    return [
+      for (final row in _asList(data))
+        if (row is Map<String, dynamic>) RosterChangeNotice.fromJson(row),
+    ];
+  }
+
+  /// How many notices about the caller are still unacknowledged.
+  Future<int> unreadRosterChangeNoticeCount() async {
+    final data = await _get('/roster-change-notices/unread-count');
+    return data is Map<String, dynamic> ? _intOf(data['count']) : 0;
+  }
+
+  /// Acknowledges the caller's notices [ids], or all their unread ones when
+  /// [ids] is null. Returns how many were acknowledged. 403 when any id is
+  /// about someone else.
+  Future<int> acknowledgeRosterChangeNotices({List<String>? ids}) async {
+    final data = await _send(
+      'POST',
+      '/roster-change-notices/acknowledge',
+      ids == null ? const {} : {'ids': ids},
+    );
+    return data is Map<String, dynamic> ? _intOf(data['acknowledged']) : 0;
+  }
+
+  static int _intOf(Object? raw) => raw is num ? raw.toInt() : 0;
+
   /// Public holidays of the configured state in `[from, to]`.
   ///
   /// Years the backend has not stored yet are fetched from its holiday API on

@@ -73,7 +73,14 @@ class _RosterScreenState extends State<RosterScreen>
       _shifts = r[1] as List<Shift>;
       _workstations = r[2] as List<Workstation>;
       // Month status is information only: a backend without it still edits.
-      _months = await api.rosterMonths().catchError((_) => <RosterMonth>[]);
+      // A year either way, so stepping through weeks keeps a status to show.
+      final now = DateTime.now();
+      _months = await api
+          .rosterMonths(
+            from: DateTime(now.year - 1, now.month),
+            to: DateTime(now.year + 1, now.month),
+          )
+          .catchError((_) => <RosterMonth>[]);
       await _loadWeek();
     } catch (e) {
       if (mounted) setState(() => _error = e);
