@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
+
+import 'package:crypto/crypto.dart';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -23,6 +26,8 @@ import '../widgets/shift_wish_sheet.dart';
 import '../widgets/week_view.dart';
 import '../widgets/wish_planner_view.dart';
 import 'admin/management_screen.dart';
+import 'requests/requests_screen.dart';
+import 'requests/swaps_screen.dart';
 import 'settings_screen.dart';
 
 /// The views the bottom bar switches between. Exactly one fills the body at a
@@ -46,6 +51,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   DateTime _anchor = DateTime.now();
   DateTime _selectedDay = dateKey(DateTime.now());
   String _lastSettingsKey = '';
+
+  /// The server and user the offline cache was last read for.
+  String? _cacheOwnerRead;
 
   /// The "no employee record matches your account" hint was closed for this
   /// session.
@@ -153,13 +161,53 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     data.updateSettings(settings);
     // No token is fetched here: every request asks the auth layer for one and
     // gets a renewed token when the old one has run out.
-    data.updateTokenProvider(context.read<AuthController>().validAccessToken);
+    final auth = context.read<AuthController>();
+    data.updateTokenProvider(auth.validAccessToken);
+    if (settings.isConfigured) {
+      final owner = _cacheOwner(settings, auth);
+      if (owner != _cacheOwnerRead) {
+        _cacheOwnerRead = owner;
+        await data.restoreCache(owner);
+        if (!mounted) return;
+      }
+    }
     final range = _visibleRange();
     await data.refresh(range.$1, range.$2);
     if (!mounted) return;
     await _settleScope();
     // Notices need the scope: a planner reads only their own.
-    if (mounted) await data.refreshNotices();
+    if (!mounted) return;
+    unawaited(data.persistCache());
+    await data.refreshNotices();
+    if (mounted && !data.offline) {
+      await data.refreshRequestCounts(planner: _isPlanner(data));
+    }
+  }
+
+  /// Server plus user: a cache written for either of another is not shown.
+  String _cacheOwner(AppSettings settings, AuthController auth) {
+    final user = auth.userSubject ??
+        auth.userEmail ??
+        (settings.username.isNotEmpty
+            ? settings.username
+            : sha256.convert(utf8.encode(settings.bearerToken)).toString());
+    return '${settings.baseUrl}|$user';
+  }
+
+  bool _isPlanner(ShiftDataController data) {
+    final roles = _roles(data);
+    return roles.contains('shift-planner') || roles.contains('shift-admin');
+  }
+
+  Future<void> _openRequests() async {
+    final data = context.read<ShiftDataController>();
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => RequestsScreen(planner: _isPlanner(data)),
+      ),
+    );
+    // A decision may have changed the roster, and the counts with it.
+    if (mounted) _maybeRefresh();
   }
 
   /// Once employees are loaded, works out whose roster to show — the choice
@@ -370,6 +418,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         titleSpacing: 0,
         actions: [
           ChangeNoticesBell(data: data, onOpenDay: _openDay),
+          IconButton(
+            key: const Key('requestsButton'),
+            tooltip: l10n.reqTitle,
+            onPressed: _openRequests,
+            icon: Badge.count(
+              count: data.requestCounts.total,
+              isLabelVisible: data.requestCounts.total > 0,
+              child: const Icon(Icons.assignment_outlined),
+            ),
+          ),
           IconButton(
             tooltip: l10n.today,
             icon: const Icon(Icons.today),
@@ -613,7 +671,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             _summaryHeight = _summaryFor(_paneArea, requested: current + delta);
           }),
           onReset: () => setState(() => _summaryHeight = null),
-          child: DayDetailSummary(day: _selectedDay, data: data),
+          child: DayDetailSummary(
+            day: _selectedDay,
+            data: data,
+            // Planners decide on swaps and may not ask for one.
+            onOfferSwap: _isPlanner(data) || data.offline
+                ? null
+                : (plan) => offerSwap(context, plan),
+          ),
         ),
         Expanded(
           child: ClipRect(
@@ -704,7 +769,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// Range stepper for the active view: ‹ title ›.
   Widget _toolbar(BuildContext context) {
     final l10n = context.l10n;
-    final updated = context.watch<ShiftDataController>().lastUpdated;
+    final data = context.watch<ShiftDataController>();
+    final updated = data.lastUpdated;
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 2),
       child: Row(
@@ -739,9 +805,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
                 if (updated != null)
                   Text(
-                    l10n.updatedAt(
-                      DateFormat.Hm(context.dateLocale).format(updated),
-                    ),
+                    _updatedLabel(l10n, updated, data.offline),
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: Theme.of(context).colorScheme.outline,
                         ),
@@ -758,6 +822,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ],
       ),
     );
+  }
+
+  /// "Updated 14:05", with the date once it is not from today, and marked
+  /// when the server cannot be reached.
+  String _updatedLabel(AppLocalizations l10n, DateTime updated, bool offline) {
+    final locale = context.dateLocale;
+    var time = DateFormat.Hm(locale).format(updated);
+    if (dateKey(updated) != dateKey(DateTime.now())) {
+      time = '${DateFormat.MMMd(locale).format(updated)}, $time';
+    }
+    return offline ? l10n.updatedOffline(time) : l10n.updatedAt(time);
   }
 
   /// The roster status of the visible month(s), when the backend reports

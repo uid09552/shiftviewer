@@ -23,11 +23,16 @@ class DayDetailSummary extends StatelessWidget {
   /// Injectable for tests; production uses the real launcher/share sheet.
   final CalendarHandoffService? calendarService;
 
+  /// Offers one of the user's own shifts for a swap; null where the user may
+  /// not ask for one.
+  final void Function(ConfirmedShiftPlan plan)? onOfferSwap;
+
   const DayDetailSummary({
     super.key,
     required this.day,
     required this.data,
     this.calendarService,
+    this.onOfferSwap,
   });
 
   @override
@@ -349,6 +354,20 @@ class DayDetailSummary extends StatelessWidget {
                 ),
             ],
           ),
+          if (onOfferSwap != null &&
+              plan.isPresent &&
+              plan.shiftId != null &&
+              plan.employeeId == data.ownEmployeeId &&
+              !dateKey(day).isBefore(dateKey(DateTime.now())))
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const Key('offerSwapButton'),
+                icon: const Icon(Icons.swap_horiz),
+                label: Text(context.l10n.swapOffer),
+                onPressed: () => onOfferSwap!(plan),
+              ),
+            ),
           const SizedBox(height: 10),
           Row(
             children: [

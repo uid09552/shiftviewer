@@ -108,6 +108,10 @@ class AuthController extends ChangeNotifier {
     return sub is String && sub.isNotEmpty ? sub : null;
   }
 
+  /// Called when a session ends, by sign-out or refusal, to drop what was
+  /// kept for it.
+  Future<void> Function()? onSessionCleared;
+
   /// Realm roles on the access token (`realm_access.roles`), which is where
   /// the backend reads them too. Only the `shift-*` roles matter to the app.
   Set<String> get roles {
@@ -180,7 +184,13 @@ class AuthController extends ChangeNotifier {
         _setStatus(AuthStatus.authenticated);
       } else if (_refreshToken != null && _refreshToken!.isNotEmpty) {
         final ok = await _refresh();
-        _setStatus(ok ? AuthStatus.authenticated : AuthStatus.unauthenticated);
+        // A renewal that failed for a transient reason (no connection) keeps
+        // the refresh token: the session stands, and the cached roster can be
+        // read until it can be renewed. A refused one has cleared it.
+        final kept = ok || (_refreshToken?.isNotEmpty ?? false);
+        _setStatus(
+            kept ? AuthStatus.authenticated : AuthStatus.unauthenticated);
+        if (kept && !ok) _armRefreshTimer(_refreshRetryDelay);
       } else {
         _setStatus(AuthStatus.unauthenticated);
       }
@@ -226,6 +236,7 @@ class AuthController extends ChangeNotifier {
   /// Forgets the session locally. Also what an expired or refused session
   /// ends with — no provider round trip there, the session is already over.
   Future<void> _clearSession() async {
+    await onSessionCleared?.call();
     _refreshTimer?.cancel();
     _refreshTimer = null;
     _accessToken = null;

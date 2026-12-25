@@ -2539,6 +2539,960 @@ paths:
                 $ref: '#/components/schemas/UserInfo'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /employees/{employeeId}/personal-limits:
+    get:
+      tags:
+        - Employees
+      summary: Get an employee's personal limits
+      description: >
+        What this employee may be planned for beyond the ward's rules. An employee
+        who has none saved answers with every field empty.
+      operationId: getPersonalLimits
+      parameters:
+        - name: employeeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The employee's personal limits
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonalLimits'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Employees
+      summary: Replace an employee's personal limits
+      description: >
+        Replaces the limits as a whole; an empty body clears them. Weekdays are
+        stored sorted and without duplicates.
+      operationId: updatePersonalLimits
+      parameters:
+        - name: employeeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePersonalLimits'
+      responses:
+        '200':
+          description: The saved limits
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonalLimits'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /shift-swaps:
+    get:
+      tags:
+        - Shift Swaps
+      summary: List shift swap requests
+      description: >
+        Newest first. A `shift-planner` or `shift-admin` sees every request of the
+        tenant (optionally those of one `employee_id`); everyone else only the
+        requests they are requester or colleague in, matched by e-mail. Pending
+        requests whose earlier date has passed are marked `expired` first.
+      operationId: listShiftSwaps
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ShiftSwapStatus'
+        - name: employee_id
+          in: query
+          description: Planners and admins only — ignored for everyone else
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The visible swap requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShiftSwapRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      tags:
+        - Shift Swaps
+      summary: Request a shift swap
+      description: >
+        Offers the caller's confirmed shift on `requester_date` for the colleague's
+        confirmed shift on `colleague_date`. The requester must be the caller
+        (matched by e-mail); planners and admins may not request swaps at all, so
+        no swap skips the colleague's consent. Both dates must be today or later
+        and both people must work a shift on them; when the dates differ, each
+        must be free (no row, or a free day) on the other's date. No other rule —
+        qualification included — is checked: the planner sees rule warnings when
+        deciding. Both dates must lie in published months (400 otherwise). The
+        request starts as `pending_colleague`.
+      operationId: createShiftSwap
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateShiftSwapRequest'
+      responses:
+        '200':
+          description: Request created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftSwapRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /shift-swaps/pending-count:
+    get:
+      tags:
+        - Shift Swaps
+      summary: Number of swap requests awaiting a planner
+      description: Drives the planner's notification. `shift-planner` / `shift-admin` only.
+      operationId: countPendingShiftSwaps
+      responses:
+        '200':
+          description: The count
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count]
+                properties:
+                  count:
+                    type: integer
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /shift-swaps/{swapId}:
+    get:
+      tags:
+        - Shift Swaps
+      summary: Get a shift swap request
+      description: >
+        Visible to planners, admins and the two people involved (404 for anyone
+        else). When a planner or admin looks at a `pending_planner` request, the
+        rule violations the exchange would cause are attached as `warnings`
+        (from the agent's swap check), or the reason they are missing as
+        `warnings_error`. Warnings never prevent approval.
+      operationId: getShiftSwap
+      parameters:
+        - $ref: '#/components/parameters/SwapId'
+      responses:
+        '200':
+          description: The request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftSwapDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /shift-swaps/{swapId}/accept:
+    post:
+      tags:
+        - Shift Swaps
+      summary: The colleague accepts
+      description: Only the colleague named in the request. `pending_colleague` → `pending_planner`.
+      operationId: acceptShiftSwap
+      parameters:
+        - $ref: '#/components/parameters/SwapId'
+      responses:
+        '200':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftSwapRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /shift-swaps/{swapId}/decline:
+    post:
+      tags:
+        - Shift Swaps
+      summary: The colleague declines
+      description: Only the colleague named in the request. `pending_colleague` → `rejected`; the roster is unchanged.
+      operationId: declineShiftSwap
+      parameters:
+        - $ref: '#/components/parameters/SwapId'
+      responses:
+        '200':
+          description: Declined
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftSwapRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /shift-swaps/{swapId}/cancel:
+    post:
+      tags:
+        - Shift Swaps
+      summary: The requester cancels
+      description: Only the requester, while the request is `pending_colleague` or `pending_planner`. → `cancelled`.
+      operationId: cancelShiftSwap
+      parameters:
+        - $ref: '#/components/parameters/SwapId'
+      responses:
+        '200':
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftSwapRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /shift-swaps/{swapId}/approve:
+    post:
+      tags:
+        - Shift Swaps
+      summary: A planner approves
+      description: >
+        `shift-planner` / `shift-admin` only, on a `pending_planner` request. In
+        one transaction both roster rows are compared with the request and
+        exchanged: on the same day each person takes the other's shift; on
+        different days the shift rows change owner, and so do the free-day rows
+        they displace. If either shift was edited or removed meanwhile, or a person
+        is no longer free on the other's date, nothing is exchanged, the request
+        becomes `stale` and the answer is 409. An audit entry
+        (`shift_swap.approve`) records the swap and the warnings present. The
+        exchange follows the months' status like any roster change: 403 in a locked
+        month unless `shift-admin` with a reason, 428 inside the freeze window
+        without `X-Change-Reason` — the request then stays `pending_planner`. Both
+        employees get a change notice for each changed day.
+      operationId: approveShiftSwap
+      parameters:
+        - $ref: '#/components/parameters/ChangeReason'
+        - $ref: '#/components/parameters/SwapId'
+      responses:
+        '428':
+          $ref: '#/components/responses/ReasonRequired'
+        '200':
+          description: Approved; the roster rows are exchanged
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftSwapRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /shift-swaps/{swapId}/reject:
+    post:
+      tags:
+        - Shift Swaps
+      summary: A planner rejects
+      description: "`shift-planner` / `shift-admin` only. `pending_planner` → `rejected`; the roster is unchanged."
+      operationId: rejectShiftSwap
+      parameters:
+        - $ref: '#/components/parameters/SwapId'
+      responses:
+        '200':
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftSwapRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /leave-requests:
+    get:
+      tags:
+        - Leave
+      summary: List leave requests
+      description: >
+        Newest first. A `shift-planner` or `shift-admin` sees every request of the
+        tenant (optionally those of one `employee_id`); everyone else only their own,
+        matched by e-mail. `from` / `to` keep the requests that overlap that range.
+      operationId: listLeaveRequests
+      parameters:
+        - name: status
+          in: query
+          description: Comma-separated `LeaveStatus` values
+          schema:
+            type: string
+            example: pending,approved
+        - name: employee_id
+          in: query
+          description: Planners and admins only — ignored for everyone else
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: The visible requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveRequest'
+    post:
+      tags:
+        - Leave
+      summary: Request leave
+      description: >
+        An employee asks for `start_date` … `end_date` off (at most 366 days, not
+        starting in the past). The requester must be the caller; planners and admins
+        may not request leave, they decide on it. Refused (400) when the range
+        touches a blackout period, and (409) when the employee already has a pending
+        or approved request in it. Breaches of a leave limit are not a refusal: they
+        come back as `warnings`.
+      operationId: createLeaveRequest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLeaveRequest'
+      responses:
+        '200':
+          description: Request created, `pending`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /leave-requests/pending-count:
+    get:
+      tags:
+        - Leave
+      summary: Number of leave requests awaiting a decision
+      description: "`shift-planner` / `shift-admin` only."
+      operationId: countPendingLeaveRequests
+      responses:
+        '200':
+          description: The count
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count]
+                properties:
+                  count:
+                    type: integer
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /leave-requests/{leaveId}:
+    get:
+      tags:
+        - Leave
+      summary: Get one leave request
+      description: >
+        Planners any request, everyone else their own (404 otherwise). While the
+        request is pending the answer carries `warnings`: the leave limits it would exceed.
+      operationId: getLeaveRequest
+      parameters:
+        - $ref: '#/components/parameters/LeaveId'
+      responses:
+        '200':
+          description: The request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /leave-requests/{leaveId}/cancel:
+    post:
+      tags:
+        - Leave
+      summary: The requester withdraws a pending request
+      description: Only the requester, only while `pending`. Nothing was written, so nothing is undone.
+      operationId: cancelLeaveRequest
+      parameters:
+        - $ref: '#/components/parameters/LeaveId'
+      responses:
+        '200':
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /leave-requests/{leaveId}/approve:
+    post:
+      tags:
+        - Leave
+      summary: A planner approves
+      description: >
+        `shift-planner` / `shift-admin` only, on a `pending` request. In one
+        transaction every day gets a hard unavailability and its roster mirror
+        (`absence_type: unavailable`); a day that already has a whole-day
+        unavailability is left as it is, and a day already marked sick (or any
+        other absence) keeps its entry. A planned shift or a free day makes way.
+        The write follows the months' status like any roster change: 403 in a
+        locked month unless `shift-admin` with a reason, 428 inside the freeze
+        window of a published month without `X-Change-Reason` — the request then
+        stays `pending`. The employee gets a change notice for each changed day.
+        Limit warnings never stop it; the ones present go to the audit entry
+        (`leave_request.approve`).
+      operationId: approveLeaveRequest
+      parameters:
+        - $ref: '#/components/parameters/ChangeReason'
+        - $ref: '#/components/parameters/LeaveId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveDecision'
+      responses:
+        '428':
+          $ref: '#/components/responses/ReasonRequired'
+        '200':
+          description: Approved; the absences are written
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /leave-requests/{leaveId}/reject:
+    post:
+      tags:
+        - Leave
+      summary: A planner rejects
+      description: "`shift-planner` / `shift-admin` only. `pending` → `rejected`; nothing is written."
+      operationId: rejectLeaveRequest
+      parameters:
+        - $ref: '#/components/parameters/LeaveId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveDecision'
+      responses:
+        '200':
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /leave-requests/{leaveId}/revoke:
+    post:
+      tags:
+        - Leave
+      summary: A planner takes an approved request back
+      description: >
+        `shift-planner` / `shift-admin` only, on an `approved` request. The
+        absences it created are removed from today on (days that have passed stay);
+        absences someone entered by hand, or that existed already, are never
+        touched. Follows the months' status like approval (403 / 428).
+      operationId: revokeLeaveRequest
+      parameters:
+        - $ref: '#/components/parameters/ChangeReason'
+        - $ref: '#/components/parameters/LeaveId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveDecision'
+      responses:
+        '428':
+          $ref: '#/components/responses/ReasonRequired'
+        '200':
+          description: Revoked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /leave-blackouts:
+    get:
+      tags:
+        - Leave
+      summary: List blackout periods
+      description: Readable by every role — the request form shows them.
+      operationId: listLeaveBlackouts
+      responses:
+        '200':
+          description: Blackout periods, earliest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveBlackout'
+    post:
+      tags:
+        - Leave
+      summary: Add a blackout period
+      description: "`shift-planner` / `shift-admin` only. No leave can be requested in it."
+      operationId: createLeaveBlackout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [start_date, end_date]
+              properties:
+                start_date:
+                  type: string
+                  format: date
+                end_date:
+                  type: string
+                  format: date
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveBlackout'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /leave-blackouts/{blackoutId}:
+    delete:
+      tags:
+        - Leave
+      summary: Remove a blackout period
+      description: "`shift-planner` / `shift-admin` only."
+      operationId: deleteLeaveBlackout
+      parameters:
+        - name: blackoutId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Removed
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /leave-limits:
+    get:
+      tags:
+        - Leave
+      summary: List the absence limits
+      description: "`shift-planner` / `shift-admin` only."
+      operationId: listLeaveLimits
+      responses:
+        '200':
+          description: One limit per capability that has one
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveLimit'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags:
+        - Leave
+      summary: Replace the absence limits
+      description: >
+        `shift-planner` / `shift-admin` only. At most `max_absent` people holding
+        the capability may be absent on one day. A limit is a warning to whoever asks
+        and whoever decides, never a refusal. Absences counted are whole-day hard
+        unavailabilities, so approved leave and hand-entered absences both count.
+      operationId: updateLeaveLimits
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [limits]
+              properties:
+                limits:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/LeaveLimit'
+      responses:
+        '200':
+          description: The limits as saved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveLimit'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /open-shifts:
+    get:
+      tags:
+        - Open Shifts
+      summary: List open shifts
+      description: >
+        Soonest first; `open` ones from today on unless `status` / `from` say otherwise.
+        Everyone gets `volunteer_count`. An employee also gets whether *they* may take
+        the slot (`eligible`, with `reasons` when not) and whether they volunteered —
+        never who else did. A planner gets the `volunteers`, each with the same check.
+      operationId: listOpenShifts
+      parameters:
+        - name: status
+          in: query
+          description: Comma-separated `OpenShiftStatus` values; `open` when absent
+          schema:
+            type: string
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: The offers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OpenShift'
+    post:
+      tags:
+        - Open Shifts
+      summary: Offer a shift
+      description: >
+        `shift-planner` / `shift-admin` only. Offers a slot (today or later) that
+        nobody is planned on. A slot has one open offer at a time (409). A ward must
+        run the shift. With notifications on, every employee who may take it is
+        e-mailed.
+      operationId: createOpenShift
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOpenShift'
+      responses:
+        '200':
+          description: Offered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenShift'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /open-shifts/count:
+    get:
+      tags:
+        - Open Shifts
+      summary: Number of open offers from today on
+      operationId: countOpenShifts
+      responses:
+        '200':
+          description: The count
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count]
+                properties:
+                  count:
+                    type: integer
+  /open-shifts/gaps:
+    get:
+      tags:
+        - Open Shifts
+      summary: Slots below their ward's minimum staffing
+      description: >
+        `shift-planner` / `shift-admin` only; at most 92 days. For every available
+        ward with a minimum, every shift it runs on a day that shift runs and the ward
+        is not closed: how many confirmed shifts are missing to reach the minimum,
+        unless that slot already has an open offer.
+      operationId: listOpenShiftGaps
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: The gaps, earliest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OpenShiftGap'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /open-shifts/candidates:
+    get:
+      tags:
+        - Open Shifts
+      summary: Who may take a slot
+      description: >
+        `shift-planner` / `shift-admin` only. Every employee, with the reasons they
+        may not take this slot; the same check as for an offered slot. Read-only.
+      operationId: listOpenShiftCandidates
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: shift_id
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+        - name: workstation_id
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: One entry per employee
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [employee_id, eligible, reasons]
+                  properties:
+                    employee_id: { type: string, format: uuid }
+                    eligible: { type: boolean }
+                    reasons:
+                      type: array
+                      items: { type: string }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /open-shifts/{openShiftId}/volunteer:
+    post:
+      tags:
+        - Open Shifts
+      summary: Volunteer for an open shift
+      description: >
+        The caller (matched by e-mail), never a planner or admin. Refused (400,
+        with every reason) unless they may take the slot: not already working or
+        absent that day, no hard unavailability, available for the shift, holding the
+        ward's required capabilities (or a higher level of the same skill group), and
+        the planner's minimum rest to the days around it. Volunteering twice is once.
+      operationId: volunteerForOpenShift
+      parameters:
+        - $ref: '#/components/parameters/OpenShiftId'
+      responses:
+        '200':
+          description: Volunteered
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /open-shifts/{openShiftId}/withdraw:
+    post:
+      tags:
+        - Open Shifts
+      summary: Take a volunteering back
+      operationId: withdrawFromOpenShift
+      parameters:
+        - $ref: '#/components/parameters/OpenShiftId'
+      responses:
+        '200':
+          description: Withdrawn
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /open-shifts/{openShiftId}/assign:
+    post:
+      tags:
+        - Open Shifts
+      summary: A planner assigns the shift
+      description: >
+        `shift-planner` / `shift-admin` only, on an `open` offer, to a volunteer or
+        anyone else who may take it (the same rules as volunteering; 400 otherwise).
+        The shift is written into the person's confirmed roster — replacing a free
+        day — and the offer becomes `filled`, in one transaction. The write follows
+        the months' status like any roster change: 403 in a locked month unless
+        `shift-admin` with a reason, 428 inside the freeze window of a published month
+        without `X-Change-Reason` (the offer then stays `open`). The employee gets a
+        change notice and, with notifications on, an e-mail.
+      operationId: assignOpenShift
+      parameters:
+        - $ref: '#/components/parameters/ChangeReason'
+        - $ref: '#/components/parameters/OpenShiftId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [employee_id]
+              properties:
+                employee_id:
+                  type: string
+                  format: uuid
+      responses:
+        '428':
+          $ref: '#/components/responses/ReasonRequired'
+        '200':
+          description: Assigned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenShift'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /open-shifts/{openShiftId}/close:
+    post:
+      tags:
+        - Open Shifts
+      summary: A planner withdraws the offer
+      description: "`shift-planner` / `shift-admin` only. `open` → `closed`; the slot can be offered again."
+      operationId: closeOpenShift
+      parameters:
+        - $ref: '#/components/parameters/OpenShiftId'
+      responses:
+        '200':
+          description: Closed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenShift'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /employees/{employeeId}/availability-rules:
+    get:
+      tags:
+        - Employees
+      summary: An employee's standing availability
+      description: Planners and admins any employee's, an employee their own (403 otherwise).
+      operationId: listEmployeeAvailabilityRules
+      parameters:
+        - name: employeeId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AvailabilityRule'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - Employees
+      summary: Add a standing availability rule
+      description: >
+        `shift-planner` / `shift-admin`. `only_shifts` / `not_shifts` (with
+        `shift_ids`), `only_weekdays` / `not_weekdays` (with `weekdays`, 0 =
+        Monday). `hard`: never planned otherwise; `soft`: a preference.
+        Optionally between `valid_from` and `valid_until`. Expanded over each
+        planning period: hard weekday rules become whole-day `unavailability`,
+        hard shift rules `blocked_shifts`, soft ones `preferred_off`.
+      operationId: createEmployeeAvailabilityRule
+      parameters:
+        - name: employeeId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewAvailabilityRule'
+      responses:
+        '200':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityRule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
 components:
   schemas:
@@ -2584,6 +3538,9 @@ components:
         - email
         - monthly_working_hours
       properties:
+        effective_weekly_working_hours:
+          type: number
+          description: Contracted hours per week with the tenant default applied; 0 = no target.
         id:
           type: string
           format: uuid
@@ -3209,6 +4166,10 @@ components:
         - id
         - name
       properties:
+        valid_until:
+          type: string
+          format: date
+          nullable: true
         id:
           type: string
           format: uuid
@@ -4865,6 +5826,485 @@ components:
           type: integer
           description: Number of results skipped
           example: 0
+    AvailabilityRule:
+      allOf:
+        - $ref: '#/components/schemas/NewAvailabilityRule'
+        - type: object
+          required: [id, employee_id, created_at]
+          properties:
+            id: { type: string, format: uuid }
+            employee_id: { type: string, format: uuid }
+            created_at: { type: string, format: date-time }
+    CreateLeaveRequest:
+      type: object
+      required: [employee_id, start_date, end_date]
+      properties:
+        employee_id:
+          type: string
+          format: uuid
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        note:
+          type: string
+          maxLength: 500
+    CreateOpenShift:
+      type: object
+      required: [date, shift_id]
+      properties:
+        date:
+          type: string
+          format: date
+        shift_id:
+          type: string
+          format: uuid
+        workstation_id:
+          type: string
+          format: uuid
+          nullable: true
+        note:
+          type: string
+          maxLength: 500
+    CreateShiftSwapRequest:
+      type: object
+      required: [requester_id, requester_date, colleague_id, colleague_date]
+      properties:
+        requester_id:
+          type: string
+          format: uuid
+          description: The caller's own employee id
+        requester_date:
+          type: string
+          format: date
+          description: The date of the shift offered
+        colleague_id:
+          type: string
+          format: uuid
+        colleague_date:
+          type: string
+          format: date
+          description: The date of the colleague's shift asked for in return
+    LeaveBlackout:
+      type: object
+      required: [id, start_date, end_date, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        reason:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    LeaveDecision:
+      type: object
+      properties:
+        comment:
+          type: string
+    LeaveLimit:
+      type: object
+      required: [capability_id, max_absent]
+      properties:
+        capability_id:
+          type: string
+          format: uuid
+        max_absent:
+          type: integer
+          minimum: 0
+    LeaveRequest:
+      type: object
+      required: [id, employee_id, start_date, end_date, status, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        employee_id:
+          type: string
+          format: uuid
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        note:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/LeaveStatus'
+        decided_by:
+          type: string
+          nullable: true
+        decision_comment:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        warnings:
+          type: array
+          description: Only while pending, on create and on a single read
+          items:
+            $ref: '#/components/schemas/LeaveWarning'
+    LeaveStatus:
+      type: string
+      enum: [pending, approved, rejected, cancelled, revoked]
+    LeaveWarning:
+      type: object
+      description: A leave limit the request would exceed.
+      required: [kind, capability_id, max_absent, dates]
+      properties:
+        kind:
+          type: string
+          enum: [limit]
+        capability_id:
+          type: string
+          format: uuid
+        capability:
+          type: string
+          nullable: true
+        max_absent:
+          type: integer
+        dates:
+          type: array
+          description: The days on which one more absent person would exceed the limit
+          items:
+            type: string
+            format: date
+    NewAvailabilityRule:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [only_shifts, not_shifts, only_weekdays, not_weekdays]
+        shift_ids:
+          type: array
+          items: { type: string, format: uuid }
+        weekdays:
+          type: array
+          description: 0 = Monday … 6 = Sunday
+          items: { type: integer, minimum: 0, maximum: 6 }
+        mode:
+          type: string
+          enum: [hard, soft]
+          default: hard
+        valid_from: { type: string, format: date, nullable: true }
+        valid_until: { type: string, format: date, nullable: true }
+        note: { type: string, nullable: true }
+    OpenShift:
+      type: object
+      required: [id, date, shift_id, status, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+        shift_id:
+          type: string
+          format: uuid
+        workstation_id:
+          type: string
+          format: uuid
+          nullable: true
+        note:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/OpenShiftStatus'
+        assigned_employee_id:
+          type: string
+          format: uuid
+          nullable: true
+        created_by:
+          type: string
+          nullable: true
+        decided_by:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        volunteer_count:
+          type: integer
+          description: On the list
+        eligible:
+          type: boolean
+          description: On the list, for an employee — whether they may take the slot
+        reasons:
+          type: array
+          description: On the list, for an employee — why they may not
+          items:
+            type: string
+        volunteered:
+          type: boolean
+          description: On the list, for an employee
+        volunteers:
+          type: array
+          description: On the list, for a planner
+          items:
+            $ref: '#/components/schemas/OpenShiftVolunteer'
+    OpenShiftGap:
+      type: object
+      required: [date, shift_id, workstation_id, short, min_employees]
+      properties:
+        date:
+          type: string
+          format: date
+        shift_id:
+          type: string
+          format: uuid
+        workstation_id:
+          type: string
+          format: uuid
+        short:
+          type: integer
+          description: How many more are needed to reach the minimum
+        min_employees:
+          type: integer
+    OpenShiftStatus:
+      type: string
+      enum: [open, filled, closed]
+    OpenShiftVolunteer:
+      type: object
+      required: [employee_id, created_at, eligible, reasons]
+      properties:
+        employee_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        eligible:
+          type: boolean
+        reasons:
+          type: array
+          items:
+            type: string
+    PersonalLimits:
+      type: object
+      required: [employee_id, no_night_shifts, preferred_days_off]
+      properties:
+        employee_id:
+          type: string
+          format: uuid
+        max_nights_per_month:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 31
+          description: Night shifts per calendar month; null = no personal limit
+        max_weekends_per_month:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 5
+          description: Weekends (Saturday and/or Sunday worked) per calendar month; null = no limit
+        max_on_call_per_month:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 31
+          description: On-call duties (duty type on_call) per calendar month; null = no limit
+        home_workstation_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Home ward. Working on another workstation is "lent out" and softly avoided by the solver (never at the cost of coverage). Ignored for pool staff; must be a workstation of the organization
+        is_pool:
+          type: boolean
+          description: Pool staff float between wards — no home ward and no lend cap (both are cleared on save)
+        max_lent_per_month:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 31
+          description: Days per calendar month a non-pool employee may be lent out; hard or soft per personal_limits_mode; null = no cap
+        home_workstation_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Home ward. Working on another workstation is "lent out" and softly avoided by the solver (never at the cost of coverage). Cleared for pool staff; must be a workstation of the organization
+        is_pool:
+          type: boolean
+          description: Pool staff float between wards — no home ward and no lend cap (both are cleared on save)
+        max_lent_per_month:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 31
+          description: Days per calendar month a non-pool employee may be lent out; hard or soft per personal_limits_mode; null = no cap
+        no_night_shifts:
+          type: boolean
+          description: Never on a night shift — always a hard rule
+        preferred_days_off:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
+          description: Weekdays they would rather have off, 0 = Monday … 6 = Sunday (soft)
+        date_of_birth:
+          type: string
+          format: date
+          nullable: true
+          description: >
+            Basis of the JArbSchG rules under the labor-law profile (a minor is under 18
+            on the day). Personal data — returned to shift-planner and shift-admin only.
+        maternity_protection:
+          type: boolean
+          description: >
+            MuSchG rules apply under the labor-law profile. Health-related — returned to
+            shift-planner and shift-admin only, and recorded in the audit log as
+            "changed", never with its value.
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: null until the limits are first saved
+    ShiftSwapDetail:
+      allOf:
+        - $ref: '#/components/schemas/ShiftSwapRequest'
+        - type: object
+          properties:
+            warnings:
+              type: array
+              description: Per employee, the rules the exchange would break. Planner review of a `pending_planner` request only.
+              items:
+                type: object
+                properties:
+                  employee_id:
+                    type: string
+                    format: uuid
+                  name:
+                    type: string
+                  date:
+                    type: string
+                    format: date
+                  takes:
+                    type: string
+                    description: The shift they would take, e.g. "Late · ICU"
+                  violations:
+                    type: array
+                    items:
+                      type: string
+            warnings_error:
+              type: string
+              description: Why there are no warnings (agent not configured or unreachable)
+    ShiftSwapRequest:
+      type: object
+      required: [id, requester, colleague, status, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        requester:
+          $ref: '#/components/schemas/ShiftSwapSide'
+        colleague:
+          $ref: '#/components/schemas/ShiftSwapSide'
+        status:
+          $ref: '#/components/schemas/ShiftSwapStatus'
+        decided_by:
+          type: string
+          nullable: true
+          description: Who made the last decision
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ShiftSwapSide:
+      type: object
+      description: One person's shift, as it stood in the confirmed roster when the request was made
+      required: [employee_id, date, shift_id]
+      properties:
+        employee_id:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+        shift_id:
+          type: string
+          format: uuid
+        workstation_id:
+          type: string
+          format: uuid
+          nullable: true
+    ShiftSwapStatus:
+      type: string
+      enum: [pending_colleague, pending_planner, approved, rejected, cancelled, expired, stale]
+    UpdatePersonalLimits:
+      type: object
+      properties:
+        max_nights_per_month:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 31
+        max_weekends_per_month:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 5
+        max_on_call_per_month:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 31
+        home_workstation_id:
+          type: string
+          format: uuid
+          nullable: true
+        is_pool:
+          type: boolean
+          default: false
+        max_lent_per_month:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 31
+        no_night_shifts:
+          type: boolean
+          default: false
+        preferred_days_off:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
+        date_of_birth:
+          type: string
+          format: date
+          nullable: true
+          description: >
+            Basis of the JArbSchG rules under the labor-law profile (a minor is under 18
+            on the day). Personal data — returned to shift-planner and shift-admin only.
+        maternity_protection:
+          type: boolean
+          description: >
+            MuSchG rules apply under the labor-law profile. Health-related — returned to
+            shift-planner and shift-admin only, and recorded in the audit log as
+            "changed", never with its value.
 
   parameters:
     Month:
@@ -4887,6 +6327,27 @@ components:
       schema:
         type: string
         example: 'Krankmeldung%20M%C3%BCller'
+    LeaveId:
+      name: leaveId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    OpenShiftId:
+      name: openShiftId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SwapId:
+      name: swapId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
 
   responses:
     Conflict:

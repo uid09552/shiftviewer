@@ -122,6 +122,26 @@ void main() {
       expect(store.data['refresh_token'], 'fresh-refresh');
     });
 
+    test('starting without a connection keeps the stored session', () async {
+      final store = _MemoryTokenStore(
+        _storedTokens(expiresIn: const Duration(seconds: -10)),
+      );
+      final appAuth = _FakeAppAuth()
+        ..error = Exception('Connection closed before full header');
+      final auth = AuthController(
+        SettingsController(),
+        tokenStore: store,
+        appAuth: appAuth,
+      );
+      addTearDown(auth.dispose);
+
+      await auth.initialize();
+
+      // The home screen, and with it the cached roster, stays reachable.
+      expect(auth.status, AuthStatus.authenticated);
+      expect(store.data['refresh_token'], 'stored-refresh');
+    });
+
     test('a refused refresh token ends the session', () async {
       final (auth, appAuth, store) = await _signedIn();
       addTearDown(auth.dispose);

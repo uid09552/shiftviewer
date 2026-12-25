@@ -3750,6 +3750,576 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show day'**
   String get noticeShowDay;
+
+  /// No description provided for @updatedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time} – offline'**
+  String updatedOffline(String time);
+
+  /// No description provided for @reqTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests and profile'**
+  String get reqTitle;
+
+  /// No description provided for @reqUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not offer this feature.'**
+  String get reqUnavailable;
+
+  /// No description provided for @reqApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get reqApprove;
+
+  /// No description provided for @reqReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get reqReject;
+
+  /// No description provided for @reqConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get reqConfirm;
+
+  /// No description provided for @reqCommentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment (optional)'**
+  String get reqCommentLabel;
+
+  /// No description provided for @reqNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get reqNoteLabel;
+
+  /// No description provided for @statusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get statusApproved;
+
+  /// No description provided for @statusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get statusRejected;
+
+  /// No description provided for @statusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get statusCancelled;
+
+  /// No description provided for @statusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown status'**
+  String get statusUnknown;
+
+  /// No description provided for @swapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift swaps'**
+  String get swapTitle;
+
+  /// No description provided for @swapPendingColleague.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for colleague'**
+  String get swapPendingColleague;
+
+  /// No description provided for @swapPendingPlanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for planner'**
+  String get swapPendingPlanner;
+
+  /// No description provided for @swapExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get swapExpired;
+
+  /// No description provided for @swapStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Outdated: the roster changed'**
+  String get swapStale;
+
+  /// No description provided for @swapEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No swap requests. Offer one of your shifts from the day view.'**
+  String get swapEmpty;
+
+  /// No description provided for @swapEmptyPlanner.
+  ///
+  /// In en, this message translates to:
+  /// **'No swap requests.'**
+  String get swapEmptyPlanner;
+
+  /// No description provided for @swapSide.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {date}, {shift}'**
+  String swapSide(String name, String date, String shift);
+
+  /// No description provided for @swapAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get swapAccept;
+
+  /// No description provided for @swapDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get swapDecline;
+
+  /// No description provided for @swapCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel request'**
+  String get swapCancel;
+
+  /// No description provided for @swapWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {violation}'**
+  String swapWarning(String name, String violation);
+
+  /// No description provided for @swapWarningsMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule check unavailable: {reason}'**
+  String swapWarningsMissing(String reason);
+
+  /// No description provided for @swapOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer swap'**
+  String get swapOffer;
+
+  /// No description provided for @swapSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap request sent.'**
+  String get swapSent;
+
+  /// No description provided for @swapSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get swapSend;
+
+  /// No description provided for @swapConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer your shift on {yours} for {name}’s shift on {theirs}?'**
+  String swapConfirm(String yours, String name, String theirs);
+
+  /// No description provided for @swapYourShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shift: {date}, {shift}'**
+  String swapYourShift(String date, String shift);
+
+  /// No description provided for @swapTheirDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Their shift on {date}'**
+  String swapTheirDay(String date);
+
+  /// No description provided for @swapNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has a shift to swap on this day.'**
+  String get swapNobody;
+
+  /// No description provided for @leaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get leaveTitle;
+
+  /// No description provided for @leavePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get leavePending;
+
+  /// No description provided for @leaveRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoked'**
+  String get leaveRevoked;
+
+  /// No description provided for @leaveEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No leave requests.'**
+  String get leaveEmpty;
+
+  /// No description provided for @leaveRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Request leave'**
+  String get leaveRequest;
+
+  /// No description provided for @leaveSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get leaveSend;
+
+  /// No description provided for @leaveSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave request sent.'**
+  String get leaveSent;
+
+  /// No description provided for @leaveCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw request'**
+  String get leaveCancel;
+
+  /// No description provided for @leaveRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get leaveRevoke;
+
+  /// No description provided for @leavePickDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose dates'**
+  String get leavePickDates;
+
+  /// No description provided for @leaveComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment: {comment}'**
+  String leaveComment(String comment);
+
+  /// No description provided for @leaveWarningsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent, but note'**
+  String get leaveWarningsTitle;
+
+  /// No description provided for @leaveLimitWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'More than {max} with {capability} away on: {dates}'**
+  String leaveLimitWarning(String capability, int max, String dates);
+
+  /// No description provided for @leaveThisCapability.
+  ///
+  /// In en, this message translates to:
+  /// **'this capability'**
+  String get leaveThisCapability;
+
+  /// No description provided for @leaveRulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Blackouts and limits'**
+  String get leaveRulesTitle;
+
+  /// No description provided for @leaveBlackouts.
+  ///
+  /// In en, this message translates to:
+  /// **'Blackout periods'**
+  String get leaveBlackouts;
+
+  /// No description provided for @leaveBlackoutAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add blackout period'**
+  String get leaveBlackoutAdd;
+
+  /// No description provided for @leaveBlackoutReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for the blackout'**
+  String get leaveBlackoutReason;
+
+  /// No description provided for @leaveLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'Absence limits per capability'**
+  String get leaveLimits;
+
+  /// No description provided for @leaveLimitAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add limit'**
+  String get leaveLimitAdd;
+
+  /// No description provided for @leaveLimitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Most people away on one day'**
+  String get leaveLimitHint;
+
+  /// No description provided for @leaveLimitRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove limit'**
+  String get leaveLimitRemove;
+
+  /// No description provided for @openTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open shifts'**
+  String get openTitle;
+
+  /// No description provided for @openOffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Offers'**
+  String get openOffers;
+
+  /// No description provided for @openGaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Gaps'**
+  String get openGaps;
+
+  /// No description provided for @openEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No open shifts right now.'**
+  String get openEmpty;
+
+  /// No description provided for @openNoGaps.
+  ///
+  /// In en, this message translates to:
+  /// **'No uncovered slots in the next {days} days.'**
+  String openNoGaps(int days);
+
+  /// No description provided for @openShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{short} short of at least {min}'**
+  String openShort(int short, int min);
+
+  /// No description provided for @openOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer shift'**
+  String get openOffer;
+
+  /// No description provided for @openOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift offered.'**
+  String get openOffered;
+
+  /// No description provided for @openVolunteer.
+  ///
+  /// In en, this message translates to:
+  /// **'Volunteer'**
+  String get openVolunteer;
+
+  /// No description provided for @openWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get openWithdraw;
+
+  /// No description provided for @openClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close offer'**
+  String get openClose;
+
+  /// No description provided for @openAssign.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign'**
+  String get openAssign;
+
+  /// No description provided for @openAssignSomeone.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign someone else'**
+  String get openAssignSomeone;
+
+  /// No description provided for @openAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift assigned.'**
+  String get openAssigned;
+
+  /// No description provided for @openVolunteers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No volunteers yet} =1{1 volunteer} other{{count} volunteers}}'**
+  String openVolunteers(int count);
+
+  /// No description provided for @openYouVolunteered.
+  ///
+  /// In en, this message translates to:
+  /// **'You volunteered.'**
+  String get openYouVolunteered;
+
+  /// No description provided for @openNotEligible.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot take this shift:'**
+  String get openNotEligible;
+
+  /// No description provided for @openShiftLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift'**
+  String get openShiftLabel;
+
+  /// No description provided for @openWardLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Workstation'**
+  String get openWardLabel;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My profile'**
+  String get profileTitle;
+
+  /// No description provided for @profileNoRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'No employee record is linked to your account.'**
+  String get profileNoRecord;
+
+  /// No description provided for @profileHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h planned'**
+  String profileHours(String hours);
+
+  /// No description provided for @profileHoursOfTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} of {target} h planned'**
+  String profileHoursOfTarget(String hours, String target);
+
+  /// No description provided for @profileNights.
+  ///
+  /// In en, this message translates to:
+  /// **'Night shifts'**
+  String get profileNights;
+
+  /// No description provided for @profileWeekends.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekends worked'**
+  String get profileWeekends;
+
+  /// No description provided for @profileNoNights.
+  ///
+  /// In en, this message translates to:
+  /// **'You are never planned on nights.'**
+  String get profileNoNights;
+
+  /// No description provided for @profileOfLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {limit}'**
+  String profileOfLimit(int count, int limit);
+
+  /// No description provided for @profileCapabilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Capabilities'**
+  String get profileCapabilities;
+
+  /// No description provided for @profileRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Standing availability'**
+  String get profileRules;
+
+  /// No description provided for @profileNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get profileNone;
+
+  /// No description provided for @profileRuleOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {what}'**
+  String profileRuleOnly(String what);
+
+  /// No description provided for @profileRuleNot.
+  ///
+  /// In en, this message translates to:
+  /// **'Not {what}'**
+  String profileRuleNot(String what);
+
+  /// No description provided for @profileHard.
+  ///
+  /// In en, this message translates to:
+  /// **'Binding'**
+  String get profileHard;
+
+  /// No description provided for @profileSoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Preference'**
+  String get profileSoft;
+
+  /// No description provided for @profileFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'from {date}'**
+  String profileFrom(String date);
+
+  /// No description provided for @profileValidUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'valid until {date}'**
+  String profileValidUntil(String date);
+
+  /// No description provided for @profileExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired on {date}'**
+  String profileExpired(String date);
+
+  /// No description provided for @profileExpiresSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires on {date}'**
+  String profileExpiresSoon(String date);
+
+  /// No description provided for @profileUnavailability.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailability'**
+  String get profileUnavailability;
+
+  /// No description provided for @profileUnavailabilityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a planner to change these, or request leave.'**
+  String get profileUnavailabilityHint;
+
+  /// No description provided for @profileUnavailabilityAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add unavailable day'**
+  String get profileUnavailabilityAdd;
 }
 
 class _AppLocalizationsDelegate

@@ -2340,4 +2340,342 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get noticeShowDay => 'Tag anzeigen';
+
+  @override
+  String updatedOffline(String time) {
+    return 'Stand $time – offline';
+  }
+
+  @override
+  String get reqTitle => 'Anträge und Profil';
+
+  @override
+  String get reqUnavailable => 'Dieser Server bietet diese Funktion nicht an.';
+
+  @override
+  String get reqApprove => 'Genehmigen';
+
+  @override
+  String get reqReject => 'Ablehnen';
+
+  @override
+  String get reqConfirm => 'Bestätigen';
+
+  @override
+  String get reqCommentLabel => 'Kommentar (optional)';
+
+  @override
+  String get reqNoteLabel => 'Notiz (optional)';
+
+  @override
+  String get statusApproved => 'Genehmigt';
+
+  @override
+  String get statusRejected => 'Abgelehnt';
+
+  @override
+  String get statusCancelled => 'Zurückgezogen';
+
+  @override
+  String get statusUnknown => 'Unbekannter Status';
+
+  @override
+  String get swapTitle => 'Diensttausch';
+
+  @override
+  String get swapPendingColleague => 'Wartet auf Kollegin/Kollegen';
+
+  @override
+  String get swapPendingPlanner => 'Wartet auf Planung';
+
+  @override
+  String get swapExpired => 'Abgelaufen';
+
+  @override
+  String get swapStale => 'Überholt: der Dienstplan wurde geändert';
+
+  @override
+  String get swapEmpty =>
+      'Keine Tauschanfragen. Bieten Sie einen Dienst in der Tagesansicht zum Tausch an.';
+
+  @override
+  String get swapEmptyPlanner => 'Keine Tauschanfragen.';
+
+  @override
+  String swapSide(String name, String date, String shift) {
+    return '$name: $date, $shift';
+  }
+
+  @override
+  String get swapAccept => 'Annehmen';
+
+  @override
+  String get swapDecline => 'Ablehnen';
+
+  @override
+  String get swapCancel => 'Anfrage zurückziehen';
+
+  @override
+  String swapWarning(String name, String violation) {
+    return '$name: $violation';
+  }
+
+  @override
+  String swapWarningsMissing(String reason) {
+    return 'Regelprüfung nicht verfügbar: $reason';
+  }
+
+  @override
+  String get swapOffer => 'Tausch anbieten';
+
+  @override
+  String get swapSent => 'Tauschanfrage gesendet.';
+
+  @override
+  String get swapSend => 'Anfrage senden';
+
+  @override
+  String swapConfirm(String yours, String name, String theirs) {
+    return 'Ihren Dienst am $yours gegen den Dienst von $name am $theirs tauschen?';
+  }
+
+  @override
+  String swapYourShift(String date, String shift) {
+    return 'Ihr Dienst: $date, $shift';
+  }
+
+  @override
+  String swapTheirDay(String date) {
+    return 'Dienst der anderen Person am $date';
+  }
+
+  @override
+  String get swapNobody =>
+      'An diesem Tag hat niemand einen Dienst zum Tauschen.';
+
+  @override
+  String get leaveTitle => 'Urlaub';
+
+  @override
+  String get leavePending => 'Offen';
+
+  @override
+  String get leaveRevoked => 'Widerrufen';
+
+  @override
+  String get leaveEmpty => 'Keine Urlaubsanträge.';
+
+  @override
+  String get leaveRequest => 'Urlaub beantragen';
+
+  @override
+  String get leaveSend => 'Senden';
+
+  @override
+  String get leaveSent => 'Urlaubsantrag gesendet.';
+
+  @override
+  String get leaveCancel => 'Antrag zurückziehen';
+
+  @override
+  String get leaveRevoke => 'Widerrufen';
+
+  @override
+  String get leavePickDates => 'Zeitraum wählen';
+
+  @override
+  String leaveComment(String comment) {
+    return 'Kommentar: $comment';
+  }
+
+  @override
+  String get leaveWarningsTitle => 'Gesendet, aber beachten Sie';
+
+  @override
+  String leaveLimitWarning(String capability, int max, String dates) {
+    return 'Mehr als $max mit $capability abwesend am: $dates';
+  }
+
+  @override
+  String get leaveThisCapability => 'dieser Qualifikation';
+
+  @override
+  String get leaveRulesTitle => 'Urlaubssperren und Grenzen';
+
+  @override
+  String get leaveBlackouts => 'Urlaubssperren';
+
+  @override
+  String get leaveBlackoutAdd => 'Urlaubssperre hinzufügen';
+
+  @override
+  String get leaveBlackoutReason => 'Grund der Urlaubssperre';
+
+  @override
+  String get leaveLimits => 'Abwesenheitsgrenzen je Qualifikation';
+
+  @override
+  String get leaveLimitAdd => 'Grenze hinzufügen';
+
+  @override
+  String get leaveLimitHint => 'Höchstens gleichzeitig abwesend';
+
+  @override
+  String get leaveLimitRemove => 'Grenze entfernen';
+
+  @override
+  String get openTitle => 'Offene Dienste';
+
+  @override
+  String get openOffers => 'Angebote';
+
+  @override
+  String get openGaps => 'Lücken';
+
+  @override
+  String get openEmpty => 'Zurzeit keine offenen Dienste.';
+
+  @override
+  String openNoGaps(int days) {
+    return 'Keine Unterbesetzung in den nächsten $days Tagen.';
+  }
+
+  @override
+  String openShort(int short, int min) {
+    return '$short zu wenig (mindestens $min)';
+  }
+
+  @override
+  String get openOffer => 'Dienst anbieten';
+
+  @override
+  String get openOffered => 'Dienst angeboten.';
+
+  @override
+  String get openVolunteer => 'Melden';
+
+  @override
+  String get openWithdraw => 'Zurückziehen';
+
+  @override
+  String get openClose => 'Angebot schließen';
+
+  @override
+  String get openAssign => 'Zuweisen';
+
+  @override
+  String get openAssignSomeone => 'Andere Person zuweisen';
+
+  @override
+  String get openAssigned => 'Dienst zugewiesen.';
+
+  @override
+  String openVolunteers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Meldungen',
+      one: '1 Meldung',
+      zero: 'Noch keine Meldungen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get openYouVolunteered => 'Sie haben sich gemeldet.';
+
+  @override
+  String get openNotEligible => 'Sie können diesen Dienst nicht übernehmen:';
+
+  @override
+  String get openShiftLabel => 'Dienst';
+
+  @override
+  String get openWardLabel => 'Arbeitsplatz';
+
+  @override
+  String get profileTitle => 'Mein Profil';
+
+  @override
+  String get profileNoRecord =>
+      'Ihrem Konto ist kein Mitarbeitereintrag zugeordnet.';
+
+  @override
+  String profileHours(String hours) {
+    return '$hours Std. geplant';
+  }
+
+  @override
+  String profileHoursOfTarget(String hours, String target) {
+    return '$hours von $target Std. geplant';
+  }
+
+  @override
+  String get profileNights => 'Nachtdienste';
+
+  @override
+  String get profileWeekends => 'Gearbeitete Wochenenden';
+
+  @override
+  String get profileNoNights => 'Keine Planung in der Nacht.';
+
+  @override
+  String profileOfLimit(int count, int limit) {
+    return '$count von $limit';
+  }
+
+  @override
+  String get profileCapabilities => 'Qualifikationen';
+
+  @override
+  String get profileRules => 'Regelmäßige Verfügbarkeit';
+
+  @override
+  String get profileNone => 'Keine';
+
+  @override
+  String profileRuleOnly(String what) {
+    return 'Nur $what';
+  }
+
+  @override
+  String profileRuleNot(String what) {
+    return 'Nicht $what';
+  }
+
+  @override
+  String get profileHard => 'Verbindlich';
+
+  @override
+  String get profileSoft => 'Wunsch';
+
+  @override
+  String profileFrom(String date) {
+    return 'ab $date';
+  }
+
+  @override
+  String profileValidUntil(String date) {
+    return 'gültig bis $date';
+  }
+
+  @override
+  String profileExpired(String date) {
+    return 'Abgelaufen am $date';
+  }
+
+  @override
+  String profileExpiresSoon(String date) {
+    return 'Läuft ab am $date';
+  }
+
+  @override
+  String get profileUnavailability => 'Nichtverfügbarkeit';
+
+  @override
+  String get profileUnavailabilityHint =>
+      'Änderungen nimmt die Planung vor; alternativ Urlaub beantragen.';
+
+  @override
+  String get profileUnavailabilityAdd => 'Nicht verfügbaren Tag hinzufügen';
 }

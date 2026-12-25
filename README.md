@@ -54,12 +54,28 @@ nothing here is a separate source of truth.
 - OIDC/PKCE sign-in (Keycloak), with silent token refresh so a session
   outlives the access token's lifetime.
 - English and German, switchable in-app without a restart.
+- Shift swaps: offer one of your shifts for a colleague's from the day view,
+  accept or decline what colleagues offer you, cancel your own requests.
+- Leave: request a date range, see blackout periods and limit warnings, follow
+  the status, withdraw a pending request.
+- Open shifts: volunteer for offered slots or withdraw, with every reason why
+  you may not take one.
+- My profile: planned against contracted hours per month, nights and weekends
+  against your limits, capabilities and their expiry, standing availability and
+  unavailability.
+- Offline: the roster from last month to next month is kept on the device
+  (Android/iOS), shown at once on start and marked "offline" when the server
+  cannot be reached. Wishes cannot be edited offline, colleagues' e-mail
+  addresses are not stored, and signing out deletes the copy.
 
 **For planners and admins** (role-gated, mirrors the backend's own checks)
 - Roster month lifecycle from the status badge: planners publish a draft
   month and see when publishing is due (`publish_lead_days`) or overdue;
   admins take a month back to draft, unlock a locked one (both with a
   required reason) or lock a published month that has ended.
+- Approve or reject swaps (with rule warnings) and leave, revoke approved
+  leave, manage blackout periods and absence limits, offer and assign open
+  shifts and see where a ward is short.
 - Roster editing, rotation patterns (apply/preview/clear), and the constraint
   solver's optimizer runs and proposed plans.
 - Fairness, audit log, and per-employee personal limits (max nights/weekends
