@@ -1247,7 +1247,7 @@ class _EmployeeInsightsBodyState extends State<_EmployeeInsightsBody> {
             const SizedBox(height: 10),
             _ProgressLine(
               label: l10n.monthlyHoursTarget(
-                _number(context, employee!.monthlyWorkingHours),
+                _number(context, insight.monthlyTarget!),
               ),
               trailing: l10n.monthlyLoad((load * 100).round()),
               value: load.clamp(0.0, 1.0),

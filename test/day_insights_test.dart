@@ -152,13 +152,13 @@ http.Client _fakeApi({bool analysis = true}) => MockClient((request) async {
         'id': 'e1',
         'name': 'Ada Lovelace',
         'email': 'ada@example.test',
-        'monthly_working_hours': 160.0,
+        'effective_weekly_working_hours': 35.0,
       },
       {
         'id': 'e2',
         'name': 'Bo Peep',
         'email': 'bo@example.test',
-        'monthly_working_hours': 80.0,
+        'effective_weekly_working_hours': 17.5,
       },
       {'id': 'e3', 'name': 'Cy Young', 'email': 'cy@example.test'},
       {'id': 'e4', 'name': 'Dee Dee', 'email': 'dee@example.test'},
@@ -167,7 +167,7 @@ http.Client _fakeApi({bool analysis = true}) => MockClient((request) async {
       'id': 'e1',
       'name': 'Ada Lovelace',
       'email': 'ada@example.test',
-      'monthly_working_hours': 160.0,
+      'effective_weekly_working_hours': 35.0,
       'capabilities': [
         {'id': 'c1', 'name': 'MRT', 'level': 3, 'skill_group': 'imaging'},
         {'id': 'c2', 'name': 'First aid'},
@@ -446,7 +446,7 @@ void main() {
         detail: detail,
       );
 
-      expect(ada.monthlyLoad, closeTo(16 / 160, 0.0001));
+      expect(ada.monthlyLoad, closeTo(16 / 150, 0.0001));
       // The single-employee read is the only place capabilities come from.
       expect(
         ada.employee!.capabilities.map((c) => c.name),

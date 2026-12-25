@@ -996,8 +996,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get admAddEmployee => 'Mitarbeitende hinzufügen';
 
   @override
-  String admHoursPerMonth(String hours) {
-    return '$hours Std./Monat';
+  String admHoursPerWeek(String hours) {
+    return '$hours Std./Woche';
   }
 
   @override
@@ -1007,7 +1007,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get admEmail => 'E-Mail';
 
   @override
-  String get admMonthlyHours => 'Monatliches Stundensoll';
+  String get admWeeklyHours => 'Wochenstunden';
+
+  @override
+  String get admWeeklyHoursHint =>
+      'Leer: Standard der Organisation. 0: kein Soll.';
+
+  @override
+  String get admWeeklyHoursRange => 'Zwischen 0 und 168';
 
   @override
   String get admEnterNumber => 'Bitte eine Zahl eingeben';

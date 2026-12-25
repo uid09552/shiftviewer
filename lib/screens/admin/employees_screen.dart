@@ -108,8 +108,8 @@ class _EmployeesScreenState extends State<EmployeesScreen>
                             subtitle: Text(
                               [
                                 if (e.email.isNotEmpty) e.email,
-                                l10n.admHoursPerMonth(
-                                    e.monthlyWorkingHours.toStringAsFixed(0)),
+                                if (e.effectiveWeeklyHours case final hours?)
+                                  l10n.admHoursPerWeek(_hoursText(hours)),
                               ].join(' · '),
                             ),
                             trailing: const Icon(Icons.chevron_right),
@@ -125,6 +125,9 @@ class _EmployeesScreenState extends State<EmployeesScreen>
     );
   }
 }
+
+String _hoursText(double hours) =>
+    hours.toStringAsFixed(hours % 1 == 0 ? 0 : 1);
 
 /// The kinds of leave a planner can enter from an employee's page.
 enum LeaveKind { unavailable, vacation, sick }
@@ -192,12 +195,9 @@ class _EmployeeEditScreenState extends State<EmployeeEditScreen>
     _employee = widget.employee;
     _name = TextEditingController(text: _employee?.name ?? '');
     _email = TextEditingController(text: _employee?.email ?? '');
-    _hours = TextEditingController(
-      text: _employee == null
-          ? '160'
-          : _employee!.monthlyWorkingHours.toStringAsFixed(
-              _employee!.monthlyWorkingHours % 1 == 0 ? 0 : 1),
-    );
+    // Only the own value is edited; empty follows the tenant default.
+    final own = _employee?.weeklyWorkingHours;
+    _hours = TextEditingController(text: own == null ? '' : _hoursText(own));
     if (_employee != null) _loadDetails();
   }
 
@@ -256,14 +256,14 @@ class _EmployeeEditScreenState extends State<EmployeeEditScreen>
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    final hours = double.parse(_hours.text.replaceAll(',', '.'));
+    final hours = double.tryParse(_hours.text.trim().replaceAll(',', '.'));
     setState(() => _saving = true);
     try {
       if (_employee == null) {
         final created = await api.createEmployee(
           name: _name.text.trim(),
           email: _email.text.trim(),
-          monthlyHours: hours,
+          weeklyHours: hours,
         );
         _employee = created;
         await _loadDetails();
@@ -272,7 +272,7 @@ class _EmployeeEditScreenState extends State<EmployeeEditScreen>
           _employee!.id,
           name: _name.text.trim(),
           email: _email.text.trim(),
-          monthlyHours: hours,
+          weeklyHours: hours,
         );
       }
       if (mounted) showAdminMessage(context, context.l10n.admSaved);
@@ -563,13 +563,20 @@ class _EmployeeEditScreenState extends State<EmployeeEditScreen>
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
-                      labelText: l10n.admMonthlyHours,
+                      labelText: l10n.admWeeklyHours,
+                      helperText: l10n.admWeeklyHoursHint,
+                      helperMaxLines: 3,
                       border: const OutlineInputBorder(),
                     ),
-                    validator: (v) =>
-                        double.tryParse((v ?? '').replaceAll(',', '.')) == null
-                            ? l10n.admEnterNumber
-                            : null,
+                    validator: (v) {
+                      final text = (v ?? '').trim().replaceAll(',', '.');
+                      if (text.isEmpty) return null;
+                      final hours = double.tryParse(text);
+                      if (hours == null) return l10n.admEnterNumber;
+                      return hours >= 0 && hours <= 168
+                          ? null
+                          : l10n.admWeeklyHoursRange;
+                    },
                   ),
                   const SizedBox(height: 12),
                   Align(

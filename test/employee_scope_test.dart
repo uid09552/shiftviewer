@@ -26,19 +26,19 @@ const _ada = Employee(
   id: 'e1',
   name: 'Ada Lovelace',
   email: 'ada@example.test',
-  monthlyWorkingHours: 160,
+  effectiveWeeklyHours: 40,
 );
 const _bob = Employee(
   id: 'e2',
   name: 'Bob Builder',
   email: 'bob@example.test',
-  monthlyWorkingHours: 160,
+  effectiveWeeklyHours: 40,
 );
 const _cy = Employee(
   id: 'e3',
   name: 'Cy Young',
   email: 'CY@Example.test',
-  monthlyWorkingHours: 160,
+  effectiveWeeklyHours: 40,
 );
 
 /// A fake backend. [self] is what `/self` answers, or null for a backend that

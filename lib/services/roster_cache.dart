@@ -75,8 +75,8 @@ class RosterSnapshot {
           'id': e.id,
           'name': e.name,
           'email': e.id == ownEmployeeId ? e.email : '',
-          'monthly_working_hours': e.monthlyWorkingHours,
           'weekly_working_hours': e.weeklyWorkingHours,
+          'effective_weekly_working_hours': e.effectiveWeeklyHours,
         },
     ],
     'workstations': [

@@ -45,12 +45,12 @@ class AdminApi {
   Future<Employee> createEmployee({
     required String name,
     required String email,
-    required double monthlyHours,
+    required double? weeklyHours,
   }) async => Employee.fromJson(
     await client.sendJson('POST', '/employees', {
       'name': name,
       'email': email,
-      'monthly_working_hours': monthlyHours,
+      'weekly_working_hours': weeklyHours,
     }),
   );
 
@@ -58,11 +58,11 @@ class AdminApi {
     String id, {
     required String name,
     required String email,
-    required double monthlyHours,
+    required double? weeklyHours,
   }) => client.sendJson('PUT', '/employees/$id', {
     'name': name,
     'email': email,
-    'monthly_working_hours': monthlyHours,
+    'weekly_working_hours': weeklyHours,
   });
 
   Future<void> deleteEmployee(String id) =>

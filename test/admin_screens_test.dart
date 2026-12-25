@@ -52,7 +52,8 @@ final _employeeJson = {
   'id': 'e1',
   'name': 'Anna Admin-Beispiel mit sehr langem Namen',
   'email': 'anna@example.org',
-  'monthly_working_hours': 160,
+  'weekly_working_hours': null,
+  'effective_weekly_working_hours': 40,
 };
 final _workstationJson = {
   'id': 'w1',
@@ -267,6 +268,39 @@ Future<void> _pump(WidgetTester tester, Widget screen) async {
 }
 
 void main() {
+  testWidgets('saving an employee sends weekly hours, never monthly',
+      (tester) async {
+    await _pump(
+      tester,
+      EmployeeEditScreen(employee: Employee.fromJson(_employeeJson)),
+    );
+    final hours = find.widgetWithText(TextFormField, 'Wochenstunden');
+
+    Future<Map<String, dynamic>> save() async {
+      _requests.clear();
+      await tester.tap(find.text('Speichern'));
+      await tester.pumpAndSettle();
+      final write = _requests.singleWhere((r) => r.method == 'PUT');
+      return jsonDecode(write.body) as Map<String, dynamic>;
+    }
+
+    // No own value: the field is empty and stays on the tenant default.
+    var body = await save();
+    expect(body, containsPair('weekly_working_hours', null));
+    expect(body, isNot(contains('monthly_working_hours')));
+
+    await tester.enterText(hours, '38,5');
+    body = await save();
+    expect(body['weekly_working_hours'], 38.5);
+
+    await tester.enterText(hours, '200');
+    _requests.clear();
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    expect(find.text('Zwischen 0 und 168'), findsOneWidget);
+    expect(_requests.where((r) => r.method == 'PUT'), isEmpty);
+  });
+
   setUpAll(() => initializeDateFormatting());
 
   testWidgets('management hub shows admin entries and the overview', (t) async {

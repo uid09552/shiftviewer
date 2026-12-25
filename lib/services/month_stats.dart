@@ -57,22 +57,9 @@ class MonthStats {
     }
     return MonthStats(
       hours: hours,
-      targetHours: targetFor(employee, month),
+      targetHours: employee.monthlyTargetHours(month),
       nights: nights,
       weekends: weekends.length,
     );
-  }
-
-  /// Weekly hours scaled to the length of the month (× days / 7). A backend
-  /// without weekly hours gives the monthly figure; with neither, 40 h a week.
-  static double? targetFor(Employee employee, DateTime month) {
-    final days = DateTime(month.year, month.month + 1, 0).day;
-    var weekly = employee.weeklyWorkingHours;
-    if (weekly == null) {
-      if (employee.monthlyWorkingHours > 0) return employee.monthlyWorkingHours;
-      weekly = 40;
-    }
-    if (weekly <= 0) return null;
-    return (weekly * days * 10 / 7).round() / 10;
   }
 }

@@ -981,8 +981,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get admAddEmployee => 'Add employee';
 
   @override
-  String admHoursPerMonth(String hours) {
-    return '$hours h/month';
+  String admHoursPerWeek(String hours) {
+    return '$hours h/week';
   }
 
   @override
@@ -992,7 +992,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get admEmail => 'Email';
 
   @override
-  String get admMonthlyHours => 'Monthly hours target';
+  String get admWeeklyHours => 'Weekly hours';
+
+  @override
+  String get admWeeklyHoursHint => 'Empty: the tenant default. 0: no target.';
+
+  @override
+  String get admWeeklyHoursRange => 'Between 0 and 168';
 
   @override
   String get admEnterNumber => 'Enter a number';

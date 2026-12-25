@@ -250,8 +250,7 @@ void main() {
         id: 'e1',
         name: 'Ada',
         email: '',
-        monthlyWorkingHours: 0,
-        weeklyWorkingHours: 35,
+        effectiveWeeklyHours: 35,
       ),
     );
     expect(stats.hours, 16);
