@@ -199,9 +199,12 @@ class EmployeeInsight {
   /// Share of the employee's monthly hours the loaded range already books,
   /// or null when the roster does not say what their month should hold.
   double? get monthlyLoad {
-    final target = employee?.monthlyWorkingHours ?? 0;
-    return target <= 0 ? null : plannedHours / target;
+    final target = monthlyTarget;
+    return target == null ? null : plannedHours / target;
   }
+
+  /// The target of [day]'s month, or null when there is none.
+  double? get monthlyTarget => employee?.monthlyTargetHours(day);
 
   /// How many of the placed wishes the roster honoured, 0..1; null when none
   /// were placed.

@@ -1610,11 +1610,11 @@ abstract class AppLocalizations {
   /// **'Add employee'**
   String get admAddEmployee;
 
-  /// No description provided for @admHoursPerMonth.
+  /// No description provided for @admHoursPerWeek.
   ///
   /// In en, this message translates to:
-  /// **'{hours} h/month'**
-  String admHoursPerMonth(String hours);
+  /// **'{hours} h/week'**
+  String admHoursPerWeek(String hours);
 
   /// No description provided for @admName.
   ///
@@ -1628,11 +1628,23 @@ abstract class AppLocalizations {
   /// **'Email'**
   String get admEmail;
 
-  /// No description provided for @admMonthlyHours.
+  /// No description provided for @admWeeklyHours.
   ///
   /// In en, this message translates to:
-  /// **'Monthly hours target'**
-  String get admMonthlyHours;
+  /// **'Weekly hours'**
+  String get admWeeklyHours;
+
+  /// No description provided for @admWeeklyHoursHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty: the tenant default. 0: no target.'**
+  String get admWeeklyHoursHint;
+
+  /// No description provided for @admWeeklyHoursRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Between 0 and 168'**
+  String get admWeeklyHoursRange;
 
   /// No description provided for @admEnterNumber.
   ///

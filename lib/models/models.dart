@@ -144,11 +144,12 @@ class Employee {
   final String id;
   final String name;
   final String email;
-  final double monthlyWorkingHours;
-
-  /// Contracted hours per week, the tenant default applied; 0 = no target.
-  /// Null on a backend that only knows [monthlyWorkingHours].
+  /// Their own contracted hours per week; null follows the tenant default.
   final double? weeklyWorkingHours;
+
+  /// What they are held to: [weeklyWorkingHours] or the tenant default.
+  /// 0 = no target; null when the server did not say.
+  final double? effectiveWeeklyHours;
   final List<Shift> availableShifts;
   final List<Capability> capabilities;
 
@@ -156,8 +157,8 @@ class Employee {
     required this.id,
     required this.name,
     required this.email,
-    required this.monthlyWorkingHours,
     this.weeklyWorkingHours,
+    this.effectiveWeeklyHours,
     this.availableShifts = const [],
     this.capabilities = const [],
   });
@@ -166,9 +167,8 @@ class Employee {
     id: json['id'] as String? ?? '',
     name: json['name'] as String? ?? '',
     email: json['email'] as String? ?? '',
-    monthlyWorkingHours:
-        (json['monthly_working_hours'] as num?)?.toDouble() ?? 0,
-    weeklyWorkingHours:
+    weeklyWorkingHours: (json['weekly_working_hours'] as num?)?.toDouble(),
+    effectiveWeeklyHours:
         (json['effective_weekly_working_hours'] as num?)?.toDouble() ??
         (json['weekly_working_hours'] as num?)?.toDouble(),
     availableShifts: (json['available_shifts'] as List<dynamic>? ?? [])
@@ -178,6 +178,15 @@ class Employee {
         .map((e) => Capability.fromJson(e as Map<String, dynamic>))
         .toList(),
   );
+
+  /// The effective weekly hours scaled to the length of [month]
+  /// (× days / 7), to 0.1 h; null when there is no target.
+  double? monthlyTargetHours(DateTime month) {
+    final weekly = effectiveWeeklyHours;
+    if (weekly == null || weekly <= 0) return null;
+    final days = DateTime(month.year, month.month + 1, 0).day;
+    return (weekly * days * 10 / 7).round() / 10;
+  }
 }
 
 class Capability {

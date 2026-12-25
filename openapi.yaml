@@ -3536,11 +3536,8 @@ components:
         - id
         - name
         - email
-        - monthly_working_hours
+        - effective_weekly_working_hours
       properties:
-        effective_weekly_working_hours:
-          type: number
-          description: Contracted hours per week with the tenant default applied; 0 = no target.
         id:
           type: string
           format: uuid
@@ -3554,11 +3551,22 @@ components:
           format: email
           description: Employee email (unique)
           example: "john.doe@hospital.com"
-        monthly_working_hours:
+        weekly_working_hours:
           type: number
           format: double
-          description: Monthly working hours for the employee
-          example: 160.0
+          nullable: true
+          minimum: 0
+          maximum: 168
+          description: >
+            The employee's own contracted hours per week. null follows the
+            tenant's default_weekly_working_hours (planner settings, 40 unless
+            changed); 0 means no hours target.
+          example: 38.5
+        effective_weekly_working_hours:
+          type: number
+          format: double
+          description: The weekly hours the employee is held to — their own value, or the tenant default. Prorated to a period as × days / 7.
+          example: 40.0
         available_shifts:
           type: array
           description: Shifts this employee may be scheduled for. Returned on reads; set through the available-shifts endpoints.
@@ -3968,7 +3976,6 @@ components:
       required:
         - name
         - email
-        - monthly_working_hours
       properties:
         name:
           type: string
@@ -3981,11 +3988,17 @@ components:
           minLength: 1
           maxLength: 255
           example: "john.doe@hospital.com"
-        monthly_working_hours:
+        weekly_working_hours:
           type: number
           format: double
-          description: Monthly working hours for the employee
-          example: 160.0
+          nullable: true
+          minimum: 0
+          maximum: 168
+          description: >
+            Contracted hours per week. Absent or null follows the tenant's
+            default_weekly_working_hours; 0 means no hours target. A body with
+            monthly_working_hours is refused with 400.
+          example: 38.5
 
     UpdateEmployeeRequest:
       type: object
@@ -4001,11 +4014,17 @@ components:
           minLength: 1
           maxLength: 255
           example: "john.doe@hospital.com"
-        monthly_working_hours:
+        weekly_working_hours:
           type: number
           format: double
-          description: Monthly working hours for the employee
-          example: 160.0
+          nullable: true
+          minimum: 0
+          maximum: 168
+          description: >
+            Absent leaves the hours unchanged; null puts the employee back on
+            the tenant default; a number is their own value (0 = no target).
+            A body with monthly_working_hours is refused with 400.
+          example: 38.5
 
     Shift:
       type: object
