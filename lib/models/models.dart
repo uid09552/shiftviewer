@@ -145,6 +145,10 @@ class Employee {
   final String name;
   final String email;
   final double monthlyWorkingHours;
+
+  /// Contracted hours per week, the tenant default applied; 0 = no target.
+  /// Null on a backend that only knows [monthlyWorkingHours].
+  final double? weeklyWorkingHours;
   final List<Shift> availableShifts;
   final List<Capability> capabilities;
 
@@ -153,6 +157,7 @@ class Employee {
     required this.name,
     required this.email,
     required this.monthlyWorkingHours,
+    this.weeklyWorkingHours,
     this.availableShifts = const [],
     this.capabilities = const [],
   });
@@ -163,6 +168,9 @@ class Employee {
     email: json['email'] as String? ?? '',
     monthlyWorkingHours:
         (json['monthly_working_hours'] as num?)?.toDouble() ?? 0,
+    weeklyWorkingHours:
+        (json['effective_weekly_working_hours'] as num?)?.toDouble() ??
+        (json['weekly_working_hours'] as num?)?.toDouble(),
     availableShifts: (json['available_shifts'] as List<dynamic>? ?? [])
         .map((e) => Shift.fromJson(e as Map<String, dynamic>))
         .toList(),
@@ -183,7 +191,11 @@ class Capability {
   /// this capability stands alone and never substitutes for another.
   final String? skillGroup;
 
+  /// The last day an employee's certificate is valid; null = does not lapse.
+  final DateTime? validUntil;
+
   const Capability({
+    this.validUntil,
     required this.id,
     required this.name,
     this.level = 1,
@@ -195,6 +207,7 @@ class Capability {
     name: json['name'] as String? ?? '',
     level: (json['level'] as num?)?.toInt() ?? 1,
     skillGroup: json['skill_group'] as String?,
+    validUntil: _parseDateOrNull(json['valid_until']),
   );
 }
 

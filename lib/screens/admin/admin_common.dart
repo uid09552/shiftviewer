@@ -90,49 +90,69 @@ class ChangeReasonPrompt {
 
 /// Asks why a published or locked part of the roster is being changed.
 /// Resolves to the trimmed reason, or null when dismissed.
-Future<String?> askChangeReason(BuildContext context) {
-  final l10n = context.l10n;
-  final controller = TextEditingController();
-  return showDialog<String>(
-    context: context,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => AlertDialog(
-        title: Text(l10n.admReasonTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l10n.admReasonMessage),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              maxLines: 3,
-              minLines: 1,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: l10n.admReasonLabel,
-                border: const OutlineInputBorder(),
-              ),
-              onChanged: (_) => setState(() {}),
+Future<String?> askChangeReason(BuildContext context) => showDialog<String>(
+  context: context,
+  builder: (_) => const _ChangeReasonDialog(),
+);
+
+/// Owns its text controller, which must outlive the dialog's closing
+/// animation.
+class _ChangeReasonDialog extends StatefulWidget {
+  const _ChangeReasonDialog();
+
+  @override
+  State<_ChangeReasonDialog> createState() => _ChangeReasonDialogState();
+}
+
+class _ChangeReasonDialogState extends State<_ChangeReasonDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final reason = _controller.text.trim();
+    return AlertDialog(
+      title: Text(l10n.admReasonTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.admReasonMessage),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            maxLines: 3,
+            minLines: 1,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              labelText: l10n.admReasonLabel,
+              border: const OutlineInputBorder(),
             ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: controller.text.trim().isEmpty
-                ? null
-                : () => Navigator.pop(ctx, controller.text.trim()),
-            child: Text(l10n.admReasonConfirm),
+            onChanged: (_) => setState(() {}),
           ),
         ],
       ),
-    ),
-  ).whenComplete(controller.dispose);
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: reason.isEmpty
+              ? null
+              : () => Navigator.pop(context, reason),
+          child: Text(l10n.admReasonConfirm),
+        ),
+      ],
+    );
+  }
 }
 
 void showAdminMessage(BuildContext context, String message) {

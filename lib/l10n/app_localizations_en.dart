@@ -2321,4 +2321,340 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noticeShowDay => 'Show day';
+
+  @override
+  String updatedOffline(String time) {
+    return 'Updated $time – offline';
+  }
+
+  @override
+  String get reqTitle => 'Requests and profile';
+
+  @override
+  String get reqUnavailable => 'This server does not offer this feature.';
+
+  @override
+  String get reqApprove => 'Approve';
+
+  @override
+  String get reqReject => 'Reject';
+
+  @override
+  String get reqConfirm => 'Confirm';
+
+  @override
+  String get reqCommentLabel => 'Comment (optional)';
+
+  @override
+  String get reqNoteLabel => 'Note (optional)';
+
+  @override
+  String get statusApproved => 'Approved';
+
+  @override
+  String get statusRejected => 'Rejected';
+
+  @override
+  String get statusCancelled => 'Cancelled';
+
+  @override
+  String get statusUnknown => 'Unknown status';
+
+  @override
+  String get swapTitle => 'Shift swaps';
+
+  @override
+  String get swapPendingColleague => 'Waiting for colleague';
+
+  @override
+  String get swapPendingPlanner => 'Waiting for planner';
+
+  @override
+  String get swapExpired => 'Expired';
+
+  @override
+  String get swapStale => 'Outdated: the roster changed';
+
+  @override
+  String get swapEmpty =>
+      'No swap requests. Offer one of your shifts from the day view.';
+
+  @override
+  String get swapEmptyPlanner => 'No swap requests.';
+
+  @override
+  String swapSide(String name, String date, String shift) {
+    return '$name: $date, $shift';
+  }
+
+  @override
+  String get swapAccept => 'Accept';
+
+  @override
+  String get swapDecline => 'Decline';
+
+  @override
+  String get swapCancel => 'Cancel request';
+
+  @override
+  String swapWarning(String name, String violation) {
+    return '$name: $violation';
+  }
+
+  @override
+  String swapWarningsMissing(String reason) {
+    return 'Rule check unavailable: $reason';
+  }
+
+  @override
+  String get swapOffer => 'Offer swap';
+
+  @override
+  String get swapSent => 'Swap request sent.';
+
+  @override
+  String get swapSend => 'Send request';
+
+  @override
+  String swapConfirm(String yours, String name, String theirs) {
+    return 'Offer your shift on $yours for $name’s shift on $theirs?';
+  }
+
+  @override
+  String swapYourShift(String date, String shift) {
+    return 'Your shift: $date, $shift';
+  }
+
+  @override
+  String swapTheirDay(String date) {
+    return 'Their shift on $date';
+  }
+
+  @override
+  String get swapNobody => 'Nobody has a shift to swap on this day.';
+
+  @override
+  String get leaveTitle => 'Leave';
+
+  @override
+  String get leavePending => 'Pending';
+
+  @override
+  String get leaveRevoked => 'Revoked';
+
+  @override
+  String get leaveEmpty => 'No leave requests.';
+
+  @override
+  String get leaveRequest => 'Request leave';
+
+  @override
+  String get leaveSend => 'Send';
+
+  @override
+  String get leaveSent => 'Leave request sent.';
+
+  @override
+  String get leaveCancel => 'Withdraw request';
+
+  @override
+  String get leaveRevoke => 'Revoke';
+
+  @override
+  String get leavePickDates => 'Choose dates';
+
+  @override
+  String leaveComment(String comment) {
+    return 'Comment: $comment';
+  }
+
+  @override
+  String get leaveWarningsTitle => 'Sent, but note';
+
+  @override
+  String leaveLimitWarning(String capability, int max, String dates) {
+    return 'More than $max with $capability away on: $dates';
+  }
+
+  @override
+  String get leaveThisCapability => 'this capability';
+
+  @override
+  String get leaveRulesTitle => 'Blackouts and limits';
+
+  @override
+  String get leaveBlackouts => 'Blackout periods';
+
+  @override
+  String get leaveBlackoutAdd => 'Add blackout period';
+
+  @override
+  String get leaveBlackoutReason => 'Reason for the blackout';
+
+  @override
+  String get leaveLimits => 'Absence limits per capability';
+
+  @override
+  String get leaveLimitAdd => 'Add limit';
+
+  @override
+  String get leaveLimitHint => 'Most people away on one day';
+
+  @override
+  String get leaveLimitRemove => 'Remove limit';
+
+  @override
+  String get openTitle => 'Open shifts';
+
+  @override
+  String get openOffers => 'Offers';
+
+  @override
+  String get openGaps => 'Gaps';
+
+  @override
+  String get openEmpty => 'No open shifts right now.';
+
+  @override
+  String openNoGaps(int days) {
+    return 'No uncovered slots in the next $days days.';
+  }
+
+  @override
+  String openShort(int short, int min) {
+    return '$short short of at least $min';
+  }
+
+  @override
+  String get openOffer => 'Offer shift';
+
+  @override
+  String get openOffered => 'Shift offered.';
+
+  @override
+  String get openVolunteer => 'Volunteer';
+
+  @override
+  String get openWithdraw => 'Withdraw';
+
+  @override
+  String get openClose => 'Close offer';
+
+  @override
+  String get openAssign => 'Assign';
+
+  @override
+  String get openAssignSomeone => 'Assign someone else';
+
+  @override
+  String get openAssigned => 'Shift assigned.';
+
+  @override
+  String openVolunteers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count volunteers',
+      one: '1 volunteer',
+      zero: 'No volunteers yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get openYouVolunteered => 'You volunteered.';
+
+  @override
+  String get openNotEligible => 'You cannot take this shift:';
+
+  @override
+  String get openShiftLabel => 'Shift';
+
+  @override
+  String get openWardLabel => 'Workstation';
+
+  @override
+  String get profileTitle => 'My profile';
+
+  @override
+  String get profileNoRecord => 'No employee record is linked to your account.';
+
+  @override
+  String profileHours(String hours) {
+    return '$hours h planned';
+  }
+
+  @override
+  String profileHoursOfTarget(String hours, String target) {
+    return '$hours of $target h planned';
+  }
+
+  @override
+  String get profileNights => 'Night shifts';
+
+  @override
+  String get profileWeekends => 'Weekends worked';
+
+  @override
+  String get profileNoNights => 'You are never planned on nights.';
+
+  @override
+  String profileOfLimit(int count, int limit) {
+    return '$count of $limit';
+  }
+
+  @override
+  String get profileCapabilities => 'Capabilities';
+
+  @override
+  String get profileRules => 'Standing availability';
+
+  @override
+  String get profileNone => 'None';
+
+  @override
+  String profileRuleOnly(String what) {
+    return 'Only $what';
+  }
+
+  @override
+  String profileRuleNot(String what) {
+    return 'Not $what';
+  }
+
+  @override
+  String get profileHard => 'Binding';
+
+  @override
+  String get profileSoft => 'Preference';
+
+  @override
+  String profileFrom(String date) {
+    return 'from $date';
+  }
+
+  @override
+  String profileValidUntil(String date) {
+    return 'valid until $date';
+  }
+
+  @override
+  String profileExpired(String date) {
+    return 'Expired on $date';
+  }
+
+  @override
+  String profileExpiresSoon(String date) {
+    return 'Expires on $date';
+  }
+
+  @override
+  String get profileUnavailability => 'Unavailability';
+
+  @override
+  String get profileUnavailabilityHint =>
+      'Ask a planner to change these, or request leave.';
+
+  @override
+  String get profileUnavailabilityAdd => 'Add unavailable day';
 }

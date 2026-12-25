@@ -7,6 +7,7 @@ import 'screens/auth_gate.dart';
 import 'services/app_settings.dart';
 import 'services/auth_service.dart';
 import 'services/employee_scope.dart';
+import 'services/roster_cache.dart';
 import 'services/shift_data_controller.dart';
 
 Future<void> main() async {
@@ -34,11 +35,15 @@ class ShiftViewerApp extends StatelessWidget {
             const AppSettings(),
             // Remembers whose shifts each user last looked at.
             scopeStore: FileScopeStore(),
+            // The last roster, for a cold start without a connection.
+            rosterCache: FileRosterCache(),
           ),
         ),
         // Auth reads the OIDC config from the settings controller above.
         ChangeNotifierProvider(
-          create: (ctx) => AuthController(ctx.read<SettingsController>()),
+          create: (ctx) => AuthController(ctx.read<SettingsController>())
+            // Signed out or refused: the offline roster goes too.
+            ..onSessionCleared = ctx.read<ShiftDataController>().clearCache,
         ),
       ],
       // Rebuild on settings changes so switching the language takes effect

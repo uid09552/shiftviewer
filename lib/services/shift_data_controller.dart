@@ -3,9 +3,12 @@ import 'package:http/http.dart' as http;
 
 import '../models/admin_models.dart';
 import '../models/models.dart';
+import '../models/request_models.dart';
 import 'api_client.dart';
 import 'app_settings.dart';
 import 'employee_scope.dart';
+import 'requests_api.dart';
+import 'roster_cache.dart';
 
 /// Normalises a [DateTime] to a date-only key (midnight, no time zone shifts).
 DateTime dateKey(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -119,6 +122,18 @@ enum RosterMonthAction {
   lock,
 }
 
+/// What is waiting under "Requests". A null count means the backend did not
+/// answer that endpoint, so the feature is not offered.
+@immutable
+class RequestCounts {
+  final int? swaps;
+  final int? leave;
+  final int? openShifts;
+  const RequestCounts({this.swaps, this.leave, this.openShifts});
+
+  int get total => (swaps ?? 0) + (leave ?? 0) + (openShifts ?? 0);
+}
+
 /// Loads shifts, employees, workstations and confirmed shift plans for a
 /// visible date range and exposes them to the calendar/detail UI.
 ///
@@ -140,8 +155,22 @@ class ShiftDataController extends ChangeNotifier {
     this._settings, {
     http.Client Function()? httpClientFactory,
     ScopeStore? scopeStore,
+    RosterCache? rosterCache,
   }) : _httpClientFactory = httpClientFactory,
-       _scopeStore = scopeStore ?? MemoryScopeStore();
+       _scopeStore = scopeStore ?? MemoryScopeStore(),
+       _rosterCache = rosterCache;
+
+  /// The offline copy of the roster; null keeps none.
+  final RosterCache? _rosterCache;
+
+  /// Server and user the cache is read and written for, from [restoreCache].
+  String? _cacheOwner;
+
+  /// What was last written, so later loads can be merged into it.
+  RosterSnapshot? _snapshot;
+
+  RequestCounts _requestCounts = const RequestCounts();
+  RequestCounts get requestCounts => _requestCounts;
 
   /// Where the last chosen scope is remembered per user across cold starts.
   final ScopeStore _scopeStore;
@@ -214,7 +243,17 @@ class ShiftDataController extends ChangeNotifier {
   DateTime? _lastUpdated;
   bool get isConfigured => _settings.isConfigured;
 
+  /// The last load found no server, so what is shown is what was known before
+  /// and writes are not attempted.
+  bool get offline =>
+      _error?.reason == FailureReason.offline ||
+      _error?.reason == FailureReason.timeout;
+
   List<Employee> get employees => List.unmodifiable(_employees);
+
+  /// Every known workstation, by name.
+  List<Workstation> get workstations => _workstationsById.values.toList()
+    ..sort((a, b) => a.name.compareTo(b.name));
 
   /// Every known shift, in roster order.
   List<Shift> get shifts =>
@@ -346,12 +385,15 @@ class ShiftDataController extends ChangeNotifier {
     final roles =
         self != null && self.roles.isNotEmpty ? self.roles : tokenRoles;
     _scopeLocked = isViewerOnly(roles);
+    // Offline, `/self` is missing; the match kept with the cached roster
+    // still stands then.
     _ownEmployeeId = resolveOwnEmployeeId(
-      employees: _employees,
-      self: self,
-      configuredId: _settings.employeeId,
-      email: email,
-    );
+          employees: _employees,
+          self: self,
+          configuredId: _settings.employeeId,
+          email: email,
+        ) ??
+        _ownEmployeeId;
     final key = _scopeKey =
         scopeUserKey(self: self, subject: subject, email: email);
     String? stored;
@@ -395,6 +437,182 @@ class ShiftDataController extends ChangeNotifier {
     _unreadNotices = const [];
     _unreadNoticeCount = 0;
     _noticesAvailable = false;
+    _requestCounts = const RequestCounts();
+  }
+
+  /// Shows the cached roster of [owner] while the first load is still on its
+  /// way (or cannot succeed). Does nothing once live data has arrived, and
+  /// discards a cache that belongs to someone else.
+  Future<void> restoreCache(String owner) async {
+    if (owner != _cacheOwner) {
+      _snapshot = null;
+      _windowFetched = false;
+    }
+    _cacheOwner = owner;
+    final cache = _rosterCache;
+    if (cache == null) return;
+    final epoch = _identityEpoch;
+    final text = await cache.read();
+    final snapshot = text == null ? null : RosterSnapshot.tryDecode(text);
+    if (snapshot == null) return;
+    if (snapshot.owner != owner) {
+      _snapshot = null;
+      await cache.clear();
+      return;
+    }
+    if (epoch != _identityEpoch || _cacheOwner != owner) return;
+    _snapshot = snapshot;
+    if (_lastUpdated != null && _employees.isNotEmpty) return;
+
+    _shiftsById = {for (final s in snapshot.shifts) s.id: s};
+    _employees = [...snapshot.employees];
+    _employeesById = {for (final e in _employees) e.id: e};
+    _workstationsById = {for (final w in snapshot.workstations) w.id: w};
+    _plansByDate = _byDate(snapshot.plans, (p) => p.date);
+    _wishesByDate = _byDate(snapshot.wishes, (w) => w.date);
+    _loadedFrom = snapshot.from;
+    _loadedTo = snapshot.to;
+    _lastUpdated = snapshot.updatedAt;
+    _ownEmployeeId = snapshot.ownEmployeeId;
+    _selectedEmployeeId = snapshot.selectedEmployeeId;
+    notifyListeners();
+  }
+
+  /// Writes what is loaded to the offline cache. The cache covers the previous
+  /// to the next month: the first write of a session fetches that window, and
+  /// later loads are merged into it.
+  Future<void> persistCache() async {
+    final cache = _rosterCache;
+    final owner = _cacheOwner;
+    final from = _loadedFrom;
+    final to = _loadedTo;
+    final updated = _lastUpdated;
+    if (cache == null || owner == null || from == null || to == null) return;
+    if (_error != null || updated == null || !_settings.isConfigured) return;
+    final epoch = _identityEpoch;
+
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month - 1, 1);
+    final end = DateTime(now.year, now.month + 2, 0);
+    var plans = [for (final day in _plansByDate.values) ...day];
+    var wishes = [for (final day in _wishesByDate.values) ...day];
+
+    var base = _snapshot;
+    if (base == null || !_windowFetched) {
+      final client = _client();
+      try {
+        final results = await Future.wait([
+          client.confirmedShiftPlans(start, end),
+          client.listShiftWishes(start, end),
+        ]);
+        base = RosterSnapshot(
+          owner: owner,
+          from: start,
+          to: end,
+          updatedAt: updated,
+          plans: results[0] as List<ConfirmedShiftPlan>,
+          wishes: results[1] as List<ShiftWish>,
+        );
+        _windowFetched = true;
+      } catch (e) {
+        debugPrint('[data] could not fill the offline window: $e');
+      } finally {
+        client.close();
+      }
+    }
+    if (epoch != _identityEpoch) return;
+
+    bool keep(DateTime d) =>
+        !d.isBefore(start) &&
+        !d.isAfter(end) &&
+        (d.isBefore(from) || d.isAfter(to));
+    if (base != null && base.owner == owner) {
+      plans = [...plans, ...base.plans.where((p) => keep(dateKey(p.date)))];
+      wishes = [...wishes, ...base.wishes.where((w) => keep(dateKey(w.date)))];
+    }
+    final snapshot = _snapshot = RosterSnapshot(
+      owner: owner,
+      from: start.isBefore(from) ? start : from,
+      to: end.isAfter(to) ? end : to,
+      updatedAt: updated,
+      ownEmployeeId: _ownEmployeeId,
+      selectedEmployeeId: _selectedEmployeeId,
+      shifts: shifts,
+      employees: _employees,
+      workstations: _workstationsById.values.toList(),
+      plans: plans,
+      wishes: wishes,
+    );
+    await cache.write(snapshot.encode());
+  }
+
+  bool _windowFetched = false;
+
+  /// Removes the offline copy and what is held in memory: on sign-out nothing
+  /// of the roster stays behind.
+  Future<void> clearCache() async {
+    forgetIdentity();
+    _cacheOwner = null;
+    _snapshot = null;
+    _windowFetched = false;
+    _refreshGeneration++;
+    _loading = false;
+    _error = null;
+    _lastUpdated = null;
+    _shiftsById = {};
+    _employees = [];
+    _employeesById = {};
+    _workstationsById = {};
+    _plansByDate = {};
+    _wishesByDate = {};
+    _employeeDetails.clear();
+    notifyListeners();
+    await _rosterCache?.clear();
+  }
+
+  static Map<DateTime, List<T>> _byDate<T>(
+    Iterable<T> items,
+    DateTime Function(T) date,
+  ) {
+    final grouped = <DateTime, List<T>>{};
+    for (final item in items) {
+      grouped.putIfAbsent(dateKey(date(item)), () => []).add(item);
+    }
+    return grouped;
+  }
+
+  /// Reloads the numbers behind the "Requests" badge: what waits for a
+  /// planner, or for the caller as a colleague in a swap, and the open shifts.
+  Future<void> refreshRequestCounts({required bool planner}) async {
+    if (!_settings.isConfigured) return;
+    final epoch = _identityEpoch;
+    final api = RequestsApi(_client());
+    try {
+      final results = await Future.wait<int?>([
+        _orNull(() async {
+          if (planner) return api.pendingSwapCount();
+          final own = _ownEmployeeId;
+          final list = await api.swaps();
+          return list
+              .where((s) =>
+                  s.status == SwapStatus.pendingColleague &&
+                  s.colleague.employeeId == own)
+              .length;
+        }),
+        // Nothing of an employee's own leave waits for them.
+        planner ? _orNull(api.pendingLeaveCount) : Future.value(),
+        _orNull(api.openShiftCount),
+      ]);
+      if (epoch != _identityEpoch) return;
+      _requestCounts = RequestCounts(
+        swaps: results[0],
+        leave: results[1],
+        openShifts: results[2],
+      );
+      notifyListeners();
+    } finally {
+      api.close();
+    }
   }
 
   /// All confirmed plans on [day], across every employee.
@@ -472,6 +690,11 @@ class ShiftDataController extends ChangeNotifier {
     if (!_wishSettings.isOpen) {
       return const WishBatchResult(
         failure: DataFailure(FailureReason.wishesClosed),
+      );
+    }
+    if (offline) {
+      return const WishBatchResult(
+        failure: DataFailure(FailureReason.offline),
       );
     }
     final shift = shiftById(shiftId);
@@ -577,6 +800,11 @@ class ShiftDataController extends ChangeNotifier {
     if (!_wishSettings.isOpen) {
       return const WishBatchResult(
         failure: DataFailure(FailureReason.wishesClosed),
+      );
+    }
+    if (offline) {
+      return const WishBatchResult(
+        failure: DataFailure(FailureReason.offline),
       );
     }
     final client = _client();
@@ -690,7 +918,10 @@ class ShiftDataController extends ChangeNotifier {
         _selectedEmployeeId = null;
       }
     } catch (e) {
-      if (generation == _refreshGeneration) _error = DataFailure.from(e);
+      if (generation == _refreshGeneration) {
+        _error = DataFailure.from(e);
+        if (offline) _fallBackToSnapshot();
+      }
     } finally {
       client.close();
       // A superseded load leaves the spinner to the one still running.
@@ -699,6 +930,18 @@ class ShiftDataController extends ChangeNotifier {
         notifyListeners();
       }
     }
+  }
+
+  /// With no connection, the cached window stands in for whatever range was
+  /// asked for, so stepping to another week is not a blank calendar.
+  void _fallBackToSnapshot() {
+    final snapshot = _snapshot;
+    if (snapshot == null) return;
+    _plansByDate = _byDate(snapshot.plans, (p) => p.date);
+    _wishesByDate = _byDate(snapshot.wishes, (w) => w.date);
+    _loadedFrom = snapshot.from;
+    _loadedTo = snapshot.to;
+    _lastUpdated = snapshot.updatedAt;
   }
 
   /// Reads `/self` once per session. Any failure — an older backend without
@@ -884,7 +1127,7 @@ class ShiftDataController extends ChangeNotifier {
     try {
       return await call();
     } catch (e) {
-      debugPrint('[data] change notices unavailable: $e');
+      debugPrint('[data] count or notices unavailable: $e');
       return null;
     }
   }
